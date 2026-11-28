@@ -4,6 +4,10 @@ Owner's ask: on his iPhone the desk's tabs and the "Last edited" sort were badly
 Lead: lead session · Started: 2026-11-29
 
 ## Decisions
+- 2026-11-29 Owner: desk tabs on phones become Works · Books · Journals + Trash as a 44 px bin icon tab (accessible name ചവറ്റുകുട്ട / Trash); nothing scrolls or is cut, on the website and the phone app.
+- 2026-11-29 Lead (owner had no preference, took the recommended options): fix every Blocking and Should fix item now (Nice items wait); move the English UI text shown in Malayalam mode (W14, W23, W24 and the inline strings named in the audit) into packages/i18n en + ml, using the phone app's wording so both apps match.
+- 2026-11-29 W08 (journal header) is already fixed on this branch (121e383: ← alone, ‹ › pair after the title); the audit measured bc989d8.
+- 2026-11-29 This branch `phone-fixes` already holds the verified `journal-arrows` and `ios-signing` merges (not yet on main: pushes to main need the owner).
 - 2026-11-29 Desk tab/search/sort row is being fixed on `journal-arrows` (web-dev); this audit is measured on that branch's last commit (`bc989d8`), so it shows what is still wrong after that fix. (designer)
 
 ## Questions

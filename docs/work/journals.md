@@ -31,6 +31,7 @@ Builds on branch `notes-first` (Part 1): diary is called ജേണൽ · Journal
 - 2026-11-28 Books: journals can't be added (web and phone pickers leave them out; MCP `add_to_book` refuses a diary with a plain message). Old books that already hold a journal keep it.
 - 2026-11-28 Old journals keep their stored titles; nothing is renamed. The Works tab no longer lists kind `diary` (Works counts change accordingly).
 - 2026-11-28 Owner (14:30): **Word is a real .docx on every platform.** The phone's Word exports (journals and single works) become .docx like the web's `lib/export.ts`, not HTML .doc (flutter-dev).
+- 2026-11-28 Lead: tester finding 7 (a journal titled in one time zone and opened in another shows the date as a real title) stays a note and goes into Open items; no shared rule change on this branch. Tester note 12 (old apps sharing a journal offline get refused, later offline edits to it stay on that device) goes into Open items for the owner.
 - 2026-11-28 Order: designer mockups (phone 320/375/390, desktop 1440, light and dark) → owner's OK → web-dev and flutter-dev in parallel → designer review + tester → fixes → verifier with every CI check green → PR → merge (owner).
 
 ## Questions

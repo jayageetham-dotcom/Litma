@@ -52,8 +52,10 @@ void main() {
   testWidgets('‹ › open the journals started before and after', (t) async {
     final opened = <String>[];
     await pump(t, arrows(b, [a, b, c], opened));
-    expect(find.byTooltip('Previous journal, 24 നവം'), findsOneWidget);
-    expect(find.byTooltip('Next journal, 28 നവം'), findsOneWidget);
+    // the wording comes from packages/i18n ("Earlier journal" / "Later journal" or as it is now)
+    final j = strings('en')['journals'] as Map<String, dynamic>;
+    expect(find.byTooltip((j['prev'] as String).replaceAll('{date}', '24 നവം')), findsOneWidget);
+    expect(find.byTooltip((j['next'] as String).replaceAll('{date}', '28 നവം')), findsOneWidget);
     await t.tap(find.byType(JournalArrow).first);
     await t.tap(find.byType(JournalArrow).last);
     expect(opened, ['a', 'c']);
@@ -62,7 +64,7 @@ void main() {
   testWidgets('at the latest journal › stays in place, disabled', (t) async {
     final opened = <String>[];
     await pump(t, arrows(c, [a, b, c], opened));
-    expect(find.byTooltip('This is your latest journal'), findsOneWidget);
+    expect(find.byTooltip((strings('en')['journals'] as Map<String, dynamic>)['latest'] as String), findsOneWidget);
     await t.tap(find.byType(JournalArrow).last);
     expect(opened, isEmpty);
     final buttons = t.widgetList<IconButton>(find.byType(IconButton)).toList();

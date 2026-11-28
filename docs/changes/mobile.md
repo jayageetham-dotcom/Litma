@@ -3,6 +3,10 @@
 Reaches writers only through store builds. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-11-29: Journal arrows beside the title (branch `journal-arrows`)
+
+- Owner: ← and ‹ side by side looked like two back buttons. `lib/editor/editor_screen.dart`: ← stays alone at the left; ‹ › (`JournalArrow`, 44 px each, disabled at the ends as before) are a pair at the start of the app bar's actions, right of the title and before the tools and ⋮; the title gets the room between (about 136 px at 320, as before). Tooltips use `journals.prev` / `journals.next` / `first` / `latest`; the "Earlier journal" / "Later journal" wording is a strings change in `packages/i18n` (web-dev), picked up by `npm run mobile:assets` with no phone code change. `test/journal_widgets_test.dart` reads the wording from the assets. Journal editor screenshots (`editor-journal-*`) show the new bar on the next screens run (PR or manual). Needs a store build.
+
 ## 2026-11-28: Journals (branch `journals`)
 
 - `lib/data/forms.dart` (journal dates, `isUntitledJournal`, `isDateLine`, `journalPreview`, `keepOnClose(createdAt:)`), new `lib/data/journals.dart`, `lib/data/store.dart` (new journals titled `journalTitle(now)`, `discardPristine` uses `isUntitledJournal`), `lib/editor/session.dart` (keep rule with `createdAt`; `updatedAt` after a save), `lib/features/desk/desk_screen.dart` + new `journals_view.dart` (Journals tab, scrolling tabs, cards, month lines, search, skeleton, empty state, New journal FAB, Export, 24 px heading on phones; Works without journals; journal long-press: Read, Move to trash), `lib/editor/editor_screen.dart` (‹ › `JournalArrow`, `_goTo`, `_JournalLine`; journals keep Find and Read in ⋮, and below 360 px the tools too), new `lib/editor/journal_export.dart`, `lib/editor/tools.dart` (Export instead of Share for journals), `lib/features/books/book_screen.dart` (picker without journals). Tests `test/journal_test.dart`, `test/journal_widgets_test.dart`; screenshots `desk-journals-*`, `editor-journal-*`, `export-journal-*`, `desk-journals-empty`.

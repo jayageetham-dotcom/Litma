@@ -29,7 +29,7 @@ Uint8List journalsDocx(List<({DocKind kind, Json settings, Json content, String 
     ..write(_p(jc: 'center', after: 360, runs: _run(title, bold: true, size: _pt(20))))
     ..write(_p(after: 200, runs: _run(contents, bold: true, size: _pt(14))));
   for (final (i, d) in docs.indexed) {
-    body.write(_p(after: 80, runs: _run('${i + 1}.  ${d.entry}')));
+    body.write(_p(after: 80, runs: _run('${i + 1}. ${d.entry}')));
   }
   for (final d in docs) {
     body.write(_pageBreak);

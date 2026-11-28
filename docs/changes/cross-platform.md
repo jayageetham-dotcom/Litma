@@ -15,6 +15,7 @@ the code, and what is still unverified.
 - MCP: `create_document` title optional, journals titled `journalTitle` in the writer's `timezone` (default Asia/Kolkata); `list_documents` marks `[Journal, started YYYY-MM-DD]`; `add_to_book` refuses journals; `update_document` keep rule knows journal date titles. No MCP tool shares works, so nothing else to refuse.
 - Help: `04-writing-types.md#journals` (+ `#export-journals`, picture `shots/journals.webp`), desk tabs in `01-getting-started.md`, notes in `08-share-export.md` and `07-books.md`.
 - Phone: flutter-dev on the same branch (see mobile.md). Open: migration and MCP not run here (no database or deno in the sandbox); Malayalam file names of exported files show as "download" in headless Chromium (same as every Word export; check in a real browser). Needs a desktop Release and a phone store build; the website, MCP and the database rule arrive with the deploy.
+- Reviews and tests (28 Nov): designer review + re-check (all findings fixed), tester rounds 1 and 2 (`scripts/journal-lab/`: `journal-check.ts`, `journal-edge.ts` in four time zones, `ui-check.mjs` 106 PASS with 130 journals, `ui-extra.mjs` incl. 1,000 journals, `db-check.sh` 24/24 on a throwaway Postgres; phone `test/journal_test.dart`, `journal_edge_test.dart`, `docx_test.dart`). Owner: Word is a real .docx on every platform (phone `lib/editor/docx.dart`, also the phone backup). Desk cleanup on web and phone re-reads a work's text with `keepOnClose` before deleting and clears a stale flag instead.
 
 ## 2026-11-28: Note first, keep rule, Journal name (branch `notes-first`)
 
@@ -248,6 +249,7 @@ App Store Connect app made (Apple ID 6834719757, 13+); listing and iPhone screen
 
 ## Open items
 
+- Journals (28 Nov): not yet seen in cloud mode (listing `text`, "not on this device" export box), MCP not run on Deno, no real phone, phone/web .docx not opened in Word itself (LibreOffice opens them). A journal titled in one time zone and opened in another shows its date as a real title (tester note 7). Old phone apps that shared a journal while offline are now refused by the server; later offline edits to that journal stay in that device's failed outbox (note 12). Title box stays editable while ‹ › waits for a save.
 - Keyboard: Android and iOS projects in `apps/keyboard` (Swift/Kotlin Manglish ranker ports with the shared vector tests), handwriting prototype (ML Kit Malayalam model: availability, quality, iOS keyboard memory), `keyboard-release.yml` for store builds, bundle ids.
 - Make `deploy.yml` call `engine-data.yml` instead of building the word list inline (needs a watched deploy).
 

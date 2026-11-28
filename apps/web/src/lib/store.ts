@@ -11,7 +11,7 @@ import type { JSONContent } from "@tiptap/core";
 import { getSupabase } from "./supabase/client";
 import { track } from "./analytics";
 import { templateFor } from "./templates";
-import { defaultTitle, isDefaultTitle, isUntitledJournal, journalPreview, journalTitle, newSettings, withAuthor } from "@litma/shared/forms";
+import { defaultTitle, isDefaultTitle, isUntitledJournal, journalPreview, journalTitle, keepOnClose, newSettings, withAuthor } from "@litma/shared/forms";
 import type { Book, DocKind, DocVersion, LitmaDoc, Profile, Suggestion, WordBookmark } from "./types";
 import type { StoryItem, StoryKind } from "./story";
 import { textToNodes } from "@litma/shared/serialize";
@@ -337,8 +337,21 @@ export const store = {
     const unnamed = (d: LitmaDoc) =>
       d.kind === "diary" ? isUntitledJournal(d.title, d.created_at) && journalPreview(d.title, d.created_at, d.lines ?? []).heading === null : isDefaultTitle(d.title, d.kind);
     const stale = docs.filter((d) => d.settings?.pristine && unnamed(d) && new Date(d.updated_at).getTime() < cutoff);
-    for (const d of stale) await this.deleteDoc(d.id);
-    return stale.length;
+    // before deleting, read the work's own text with the keep rule (as the phone does): a stale flag never costs writing
+    let gone = 0;
+    for (const d of stale) {
+      const full = await this.getDoc(d.id).catch(() => null);
+      if (!full) continue;
+      if (keepOnClose({ title: full.title, kind: full.kind, content: full.content, createdAt: full.created_at })) {
+        const settings = { ...(full.settings ?? {}) };
+        delete settings.pristine;
+        await this.updateDoc(full.id, { settings });
+        continue;
+      }
+      await this.deleteDoc(d.id);
+      gone++;
+    }
+    return gone;
   },
 
   /** Create a document from imported text (.txt / .md). */

@@ -44,11 +44,10 @@ Json _settings(DocKind kind, Json own) => {...settingsFor(kind), ...own};
 int _pt(num v) => (v * 2).round(); // half-points
 
 /// Text made safe for XML: characters XML 1.0 can't hold (control characters a paste can bring,
-/// U+FFFE/U+FFFF) are dropped, since Word refuses such a file; a pasted line or page break
-/// (U+000B, U+000C) becomes a space.
+/// except tab and newline; U+FFFE/U+FFFF) are dropped, since Word refuses such a file. Same as the
+/// web's `xmlSafe`.
 String _x(String s) => s
-    .replaceAll(RegExp(r'[\x0B\x0C]'), ' ')
-    .replaceAll(RegExp(r'[\x00-\x08\x0E-\x1F\uFFFE\uFFFF]'), '')
+    .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]'), '')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 const _w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';

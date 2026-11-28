@@ -204,5 +204,85 @@ Where: web a new `components/editor/JournalExport.tsx` (dialog on tablet and up,
 - Verdict: 1–13 done. 14 and 15 should be fixed before the verifier; 16 can ride along.
 
 ## Tests (tester)
+- 2026-11-28 Tested HEAD `7f8c95e` (web review fixes `94d01af`, phone `ff7469d`/`2675d1b`), plus a first pass on `c5da048`. Own local-mode build from `git archive` in `/tmp/test-build2`, served on :4190. Screenshots `/tmp/journal-shots2/` (first pass `/tmp/journal-shots/`).
+- Scripts (all in `scripts/journal-lab/`, committed):
+  - `journal-edge.ts`: shared helpers, edge cases. Run `for z in Asia/Kolkata UTC America/Los_Angeles Pacific/Kiritimati; do TZ=$z node --experimental-transform-types scripts/journal-lab/journal-edge.ts; done`. Result in all 4 zones: 0 failed, 5 KNOWN (findings 1 and 2). `journal-check.ts` (web-dev's) passes too.
+  - `ui-check.mjs`: Playwright, 130 journals over 14 months. 102 PASS, 1 FAIL (finding 1). Last block (empty tab + offline) passed on `c5da048`; on `7f8c95e` it hung waiting for the service worker, so I stopped my own run. Offline code didn't change between the two.
+  - `ui-extra.mjs`: desk cleanup, control characters in Word, 1,000 journals, other time zone, empty print view, deep search. Failures are findings 1, 4, 5, 7, 8, 9.
+  - `db-check.sh` + `db-stub.sql` + `db-check.sql`: the migration on a throwaway local Postgres 16, never the project. It stubs auth, roles and cron, then applies every migration in order.
+  - Phone: `apps/mobile/test/journal_edge_test.dart`. It has the same edge inputs as `journal-edge.ts`, and the open findings are `skip:` tests (unskip with the fix). Not run here (no Flutter): **flutter-dev, please run `flutter analyze && flutter test test/journal_edge_test.dart`**.
+- **Passed (web, local mode):**
+  - Desk: Works leaves journals out. All 129 live journals show, newest first, with ties by id and 14 month lines in order. Old പുതിയ ഡയറി journals (ICU dateline) show their first line; an empty old one shows Nothing written yet. Nested-list text shows. Date titles never repeat. Trashed journals are hidden and not found by search.
+  - Search: Manglish `pathiri` finds 33/33, Malayalam works, month lines only for matches, no-match line.
+  - Speed: render 311–779 ms for 129 cards, 1.3–1.7 s for 1,000.
+  - ‹ ›: both ends disabled and labelled. Moves across a month, skips a trashed journal, follows ties by id, works with the keyboard (Enter). Back goes to `?view=journals`.
+  - Keep rule: a new journal is titled `2026 നവംബർ 28, ശനിയാഴ്ച` with a matching dateline. ‹ away untouched discards it. Typing then ‹ at once keeps it and every word (`ഇന്നു മഴ പെയ്തു`). A renamed one is kept. An old empty journal reopened is kept. Trash and restore work.
+  - Export dialog: From = first journal's day; count right; none / From after To disable Export; one in range; editor dialog starts on This journal (design 1 re-checked).
+  - Word: one journal, all 129 (129 page breaks, contents oldest first, untitled = date only, named = `date · title`, no trashed), and This journal. Malayalam intact, no U+FFFD. LibreOffice 24 opens `all.docx` (133 pages) and `this.docx` (1 page): a real .docx.
+  - PDF: print view `?journals=1…` with 129 contents entries, 136 pages; an empty range says so.
+  - Sharing and books: no Share on a journal. The More sheet has no Share/Reader at 320/390. The book picker lists works but no journal.
+  - Layout: 320 dark ml, 320, 390 ml, 390 dark, 1440 dark ml. No sideways overflow on desk or editor, chosen tab in view, 24 px heading on phones, ‹ › 44 × 44, export button on screen. No page errors anywhere.
+- **Passed (desktop, Electron under xvfb, own `build:desktop` of `7f8c95e`):**
+  - The Journals tab by click and by loading `app://litma/desk/?view=journals` (3 cards).
+  - › moves to the next journal, and there's no Share button.
+  - Export → All journals → PDF opens a second window `app://litma/print/?journals=1&from=2026-11-20&to=2026-11-28&auto=1`. Its print dialog then blocks Playwright, so the pages there weren't counted.
+- **Passed (database, local Postgres, 24 checks):**
+  - Insert, update and upsert of a diary with `is_public` or `share_id` are refused (`23514`). A shared story turned into a diary is refused.
+  - Legacy diary shares are revoked without changing `updated_at`, and `documents_touch` is enabled again. Stories keep their shares and can share/unshare.
+  - Journal edits still touch `updated_at`. The trigger fires for `authenticated` even with execute revoked, and the writer can't call it (`42501`).
+  - anon reads no journal, and `shared_document` gives nothing for a revoked link.
+- **Passed (shared logic):**
+  - Midnight / 23:59:59.999, 31 Dec, 29 Feb 2028, every month and weekday (no ZWNJ), the year shown across the new year, ISO/epoch input.
+  - `isUntitledJournal` with ICU ZWNJ, stray ZWJ, NBSP, double spaces, old defaults, date+word = named.
+  - Keep rule: whitespace, nested list/blockquote, title block, a second New entry date only.
+  - Dart port read line by line against TS: same tables, same `\s`/ZWNJ handling, Monday-first weekday index correct. No case where the two answer differently, except the From/To order (finding 10).
+
+### Findings
+1. **Blocking · web-dev + flutter-dev · open.** Words typed in a journal's date line are thrown away.
+   - Cause: `hasWriting` skips every `dateline` block whatever it says (`packages/shared/src/forms.ts:96`, phone `apps/mobile/lib/data/forms.dart:58`).
+   - Steps: web, Journals → New journal → click the date line → End → type ` innu nalla mazha` (or `, കോഴിക്കോട്`, a very common diary habit) → Back.
+   - Expected: kept. Actual: the journal is deleted on close.
+   - The desk cleanup also deletes such a journal after 30 min if it was ever saved with `pristine` (`apps/web/src/lib/store.ts:337`, `apps/mobile/lib/data/store.dart:194`).
+   - The rule predates this branch, but Journals is where every new entry has a date line.
+   - Fix idea: an auto-filled block counts as writing when its text isn't a date line the app wrote (strict `isDateLine`, finding 2) / isn't the author name.
+   - Cases: `journal-edge.ts` KNOWN "dateline", `ui-check.mjs` "text typed into the date line", `ui-extra.mjs` §1, Dart `journal_edge_test.dart` (skipped).
+2. **Should fix · web-dev + flutter-dev · open.** `isDateLine` takes the writer's own first line for a date (`forms.ts:278-281`, `forms.dart:321-324`).
+   - It accepts any line ≤ 40 chars with a 4-digit number and a month name.
+   - Example: `journalPreview("", created, ["2025 ജനുവരിയിൽ ഞാൻ ജോലി തുടങ്ങി.", "ഇന്ന് ഒരു വർഷം."])`. Expected heading = that line. Actual: the line is dropped and the heading is `ഇന്ന് ഒരു വർഷം.`
+   - It also drops `1998 മേയ് മാസം ഇക്കയുടെ കല്യാണം.` and `2018 ഓഗസ്റ്റിലെ വെള്ളപ്പൊക്കം`.
+   - Fix idea: match the whole shape only: optional commas, year, month, day, weekday in the forms the apps and ICU wrote (`2026 നവംബർ 28, ശനിയാഴ്ച`, `2026, നവംബർ 3, ചൊവ്വാഴ്‌ച`), nothing else on the line.
+3. **Should fix · web-dev · open.** MCP `list_documents` gives the UTC day as "started" (`supabase/functions/litma-mcp/index.ts:152`, `created_at.slice(0, 10)`).
+   - Example: a journal started 01:30 in Kerala on 28 Nov is listed `[Journal, started 2026-11-27]` while its title says 28 നവംബർ.
+   - Use the writer's day (Asia/Kolkata by default, like `writerNow`).
+   - Same root in `update_document` `isUntitledJournal(t, String(d.created_at))` (`:304`): it runs in UTC on the server, so a date title set there can count as named. Low impact.
+4. **Should fix · web-dev + flutter-dev · open.** Journal search only reaches the first 8 lines (300 chars each).
+   - Web `linesOf` (`apps/web/src/lib/store.ts:121-129`) feeds `matchesSearch` at `apps/web/src/app/desk/page.tsx:146`. Phone `journalRows` searches `journalFace` text capped at 300 chars (`apps/mobile/lib/data/journals.dart:49`).
+   - Steps: a journal with `കടപ്പുറത്ത്` in its 11th line, search `kadappurath`. Expected 1, actual 0 (`ui-extra.mjs` §5).
+   - Finding a person or place written deep in an entry is the main use of journal search. If full text is too heavy for the listing, at least say so in the placeholder.
+5. **Should fix · web-dev · open.** Typing in the Journals search box slows with many journals: 7 keys took 146 ms (10 journals), 758 ms (130) and 1.8–2.4 s (1,000), about 0.1–0.3 s a key. `matchesSearch` over every journal and a re-render of every card run on each key (`desk/page.tsx:146`). Use `useDeferredValue` for `q`, or a short debounce.
+6. **Should fix · flutter-dev · open.** Phone Word files break on control characters.
+   - `_x` in `apps/mobile/lib/editor/docx.dart:46` escapes `& < > "` only. U+000B (a pasted Word line break), U+000C, U+0000–U+001F and U+FFFE/FFFF go into `document.xml` as they are, and Word refuses to open the file.
+   - Strip them (keep tab and newline). Test: `journal_edge_test.dart` "control characters" (skipped).
+   - Web note: the `docx` library already strips the control characters but lets U+FFFE through (`xmllint`: "Char 0xFFFE out of allowed range", `ui-extra.mjs` §2). That affects every Word export, not only journals, and is very rare: Note for web-dev.
+7. **Note · web-dev + flutter-dev.** Time zones.
+   - Case: a journal titled on a Kerala device at 01:30 (created_at 27 Nov 20:00Z), opened on a device in Los Angeles.
+   - The card shows a calendar block "നവം 27 വെള്ളി" beside the title "2026 നവംബർ 28, ശനിയാഴ്ച". `isUntitledJournal` compares with the device's day, so the Kerala title counts as a real title there, not its first line (`ui-extra.mjs` §4).
+   - Rare (travel). One way out: also treat the day before/after as untitled for the date-title match.
+8. **Note · web-dev.** The print view with no journals in range keeps "…" and "Laying out pages…" in its header and a greyed Save as PDF (`apps/web/src/app/print/page.tsx:107`, picture `/tmp/journal-shots2/print-none.png`). Only reachable by URL, since the dialog disables Export.
+9. **Note · web-dev.** Typing during a slow save before ‹ › is lost.
+   - `openJournal` (`Workspace.tsx:475`) awaits `finish()` (flush), then `router.replace`. Keys typed while the flush waits on the network mark the saver dirty again. On unmount `finish` returns early (`closed`) and `DocSaver.dispose` doesn't write the device journal, so those keys are lost.
+   - Not seen in local mode (instant flush). Same for Back to desk (pre-existing).
+   - Suggest `editor.setEditable(false)` at the start of `openJournal`/`goToDesk`, or `writeJournal()` in `dispose` when unsaved.
+10. **Note · designer → web-dev / flutter-dev.** From after To differs between apps. Web shows "none" and disables Export (`apps/web/src/lib/journals.ts:28`). The phone swaps the dates and exports (`apps/mobile/lib/data/journals.dart:70`). Pick one.
+11. **Note · web-dev.** MCP `create_document` kind diary with `text` puts the date into the title block as a heading and adds no dateline (`index.ts:221`), unlike the apps (empty title block + dateline). Exports then show the date as a big title.
+12. **Note · owner (no action needed now).** An old app can still try to share a journal offline. The server now refuses (`23514`), and the web outbox merges later edits of the same row into that update (`apps/web/src/lib/offline.ts` `enqueue`). So those offline text edits are refused with it and land in the device's "failed" store after 3 tries, not on the server. Only old apps, only for a journal shared offline. A trigger that quietly clears the share instead of raising would keep the text. Keeping the error is the more honest choice; just know the trade-off.
+- Smaller things seen: the Word contents lines have two spaces after the number (`1.  2025 …`, export.ts and docx.dart alike; harmless). The Word export keeps an old journal's ICU dateline text as written (ZWNJ forms), which is the writer's own content.
+- Not tested:
+  - Cloud mode: listing via `plain_text` → `lines`, the "not on this device" box, real offline sync. Needs Supabase; local mode only here.
+  - MCP run: no Deno here, so `deno check` wasn't run; I only read the code.
+  - Phone app on a device: Flutter isn't installed. I read the code and added Dart tests, not run.
+  - Desktop print pages: the print dialog blocks automation.
+  - Word itself and Google Docs: LibreOffice only.
+  - CI: latest `Mobile app checks` runs on the branch are green up to `2675d1b` (46130573038). `journal_edge_test.dart` hasn't been through CI yet.
 
 ## Verification (verifier)

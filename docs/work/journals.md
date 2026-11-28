@@ -286,6 +286,55 @@ Where: web a new `components/editor/JournalExport.tsx` (dialog on tablet and up,
 10.  Phone already swaps (`journalsBetween`).**Note · designer → web-dev / flutter-dev. web fixed (594bc06): `startedBetween` swaps From and To; the date fields lost their min/max so a reversed range can be typed, as on the phone.** From after To differs between apps. Web shows "none" and disables Export (`apps/web/src/lib/journals.ts:28`). The phone swaps the dates and exports (`apps/mobile/lib/data/journals.dart:70`). Pick one.
 11. **Note · web-dev. fixed (594bc06): a journal from `create_document` has the title block (empty unless a title is given), a dateline `todayLine(now)` in the writer's time zone, then the text; title from `journalTitle` unless given.** MCP `create_document` kind diary with `text` puts the date into the title block as a heading and adds no dateline (`index.ts:221`), unlike the apps (empty title block + dateline). Exports then show the date as a big title.
 12. **Note · owner (no action needed now).** An old app can still try to share a journal offline. The server now refuses (`23514`), and the web outbox merges later edits of the same row into that update (`apps/web/src/lib/offline.ts` `enqueue`). So those offline text edits are refused with it and land in the device's "failed" store after 3 tries, not on the server. Only old apps, only for a journal shared offline. A trigger that quietly clears the share instead of raising would keep the text. Keeping the error is the more honest choice; just know the trade-off.
+### Re-check (tester, HEAD `553f5a3`)
+- 2026-11-28 Tested a fresh `git archive` build of `553f5a3` (`/tmp/test-build3`, :4190); screenshots in `/tmp/journal-shots3/`. CI: Mobile app checks run 46156899177 on `064d8ef` is green (`flutter analyze`: no issues; 345 tests passed, 88 skipped). All 8 tests in `journal_edge_test.dart` ran and passed in that run, none skipped. The 88 skipped are other files.
+- Script results:
+  - `journal-edge.ts` (TZ Asia/Kolkata, UTC, America/Los_Angeles, Pacific/Kiritimati): 0 failed, 2 info cases (below).
+  - `journal-check.ts`: all passed.
+  - `ui-check.mjs`: 106 PASS, 0 FAIL, including the offline block. That block is now time-boxed to 90 s (it SKIPs if the service worker never takes control); this time it passed.
+  - `ui-extra.mjs`: 17 PASS, 0 FAIL.
+  - `db-check.sh`: 24/24 PASS. The migration is unchanged.
+- Updated scripts:
+  - `ui-check.mjs`: From after To is now expected to swap (decision 10).
+  - `ui-extra.mjs`: new §6 checks typing while ‹ is pressed. §4's time-zone case now only reports (open item 7).
+  - `journal-edge.ts`: 20 round-2 cases.
+  - `journal_edge_test.dart`: a round-2 test with the same cases. It isn't in CI yet; it runs on this push.
+- Finding status:
+  1. **Re-checked OK (web + phone).**
+     - Writing kept: typing in the date line and pressing Back keeps the journal (UI). The keep rule keeps a date line with a place added (`…, കോഴിക്കോട്`), one replaced by text, or one with text after the date. The desk cleanup keeps all three, and a journal with body text but a stale flag (`ui-extra` §1).
+     - Still discarded as untouched: a date line changed only to another date, to `28 നവം`, to the old ICU date, or emptied. The phone cleanup now re-reads the full work through `keepOnClose` before deleting (`store.dart` `discardPristine`).
+     - Small difference, Note for web-dev: the web cleanup re-checks only journals (via `lines`). Other writing types with a stale `pristine` flag and text are still deleted there, which the phone no longer does.
+  2. **Re-checked OK.**
+     - Accepted as dates: `2026, നവംബർ 3, ചൊവ്വാഴ്‌ച` (old CLDR), no commas, extra spaces/NBSP, ZWNJ month and weekday, `28 നവം`, `28 നവം 2025`, `shortDate` with year.
+     - Rejected: `…ശനിയാഴ്ച, കോഴിക്കോട്`, `28 നവം രാവിലെ`, `28 നവംബറിൽ`, `ശനിയാഴ്ച` alone, an English date, and the three prose lines.
+     - Info, not a failure: `2026 നവംബർ 28 , ശനിയാഴ്ച` (space before the comma) and the older CLDR spelling `ആഗസ്റ്റ്` aren't date lines. Both fail the safe way: kept as writing, shown as the card's first line. No app writes them; only very old browsers wrote `ആഗസ്റ്റ്`.
+     - The Dart regexes are the same as the TS ones.
+  3. **Re-checked OK.** I ran the `writerTime`/`writerDay` code in Node under TZ=UTC.
+     - 01:30 IST (27 Nov 20:00Z) gives `2026-11-28` by default, for Asia/Dubai, for a bad zone `IST` (falls back to Kerala) and with microseconds.
+     - `update_document` now counts the 28th's date title as untitled.
+     - Midnight IST gives 00:00, not 24:00.
+     - Not run under Deno: no `deno check` here.
+  4. **Re-checked OK.** A word in the 11th line is found (`ui-extra` §5). On the phone, `journalRows` searches the full `plain_text` (read only).
+  5. **Re-checked OK.** 7 keys with 1,000 journals took 216–250 ms, down from 1.8–2.4 s. Render of 1,000 journals 1.5–1.7 s; the Manglish filter 435–556 ms.
+  6. **Re-checked OK.** Web: a journal with U+000B, U+000C, NUL, U+0001 and U+FFFE exports to a `document.xml` that `xmllint` accepts (`ui-extra` §2). Phone: `_x` strips the same set, and the Dart test passes in CI.
+  7. **Open item (lead).** Unchanged, as decided.
+  8. **Re-checked OK.** Header shows ജേണലുകൾ and "No journals were started between these dates." (`/tmp/journal-shots3/print-none.png`). Save as PDF stays grey, which is right.
+  9. **Re-checked OK (local mode).** I typed ` abc`, clicked ‹, then typed `XYZ` at once.
+     - The journal being left kept the text (as Manglish അബ്ച്). `XYZ` went nowhere: the editor is read-only while saving, and nothing reached the next journal.
+     - The title box is still editable during the wait (web-dev's note). A slow cloud save couldn't be simulated here.
+  10. **Re-checked OK.** Web From 2026-11-01 / To 2026-10-01 swaps, keeps Export on and counts the journals between. The phone already swapped.
+  11. **Re-checked OK.** I ran the new create_document code in Node: the title block, a dateline `todayLine(now)` in the writer's zone, then the text.
+      - Untitled with text: not pristine, and the card shows the first line (on a Kerala device).
+      - Named: the title is in the title block.
+      - Untitled with no text: pristine, as the keep rule says.
+      - Note: text starting `# …` adds a second title block after the dateline. `textToNodes` makes `#` a title, which is harmless.
+  12. **Open item (lead).** Unchanged.
+- New small difference (Note · flutter-dev): Word contents lines.
+  - Web now writes `1. 2025 …` (one space).
+  - The phone still writes two spaces (`apps/mobile/lib/editor/docx.dart:32`, `'${i + 1}.  ${d.entry}'`).
+  - Cosmetic.
+- Not re-tested: desktop (Electron passed on `7f8c95e`; this round changed no desktop-only code), cloud mode, Deno, a real phone.
+
 - Smaller things seen: the Word contents lines have two spaces after the number (`1.  2025 …`, export.ts and docx.dart alike; harmless). The Word export keeps an old journal's ICU dateline text as written (ZWNJ forms), which is the writer's own content.
 - Not tested:
   - Cloud mode: listing via `plain_text` → `lines`, the "not on this device" box, real offline sync. Needs Supabase; local mode only here.
@@ -293,6 +342,6 @@ Where: web a new `components/editor/JournalExport.tsx` (dialog on tablet and up,
   - Phone app on a device: Flutter isn't installed. I read the code and added Dart tests, not run.
   - Desktop print pages: the print dialog blocks automation.
   - Word itself and Google Docs: LibreOffice only.
-  - CI: latest `Mobile app checks` runs on the branch are green up to `2675d1b` (46130573038). `journal_edge_test.dart` hasn't been through CI yet.
+  - CI: latest `Mobile app checks` runs on the branch are green up to `2675d1b` (46130573038). `journal_edge_test.dart` hasn't been through CI yet. (Superseded: see Re-check above, run 46156899177.)
 
 ## Verification (verifier)

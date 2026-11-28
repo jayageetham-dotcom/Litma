@@ -159,5 +159,28 @@ eq("hasWriting: stays false for the starter on another day (dateline text differ
 eq("keep: story with default title + text", keepOnClose({ title: "പുതിയ ചെറുകഥ", kind: "story", content: { type: "doc", content: [para("ഒരിടത്ത്")] } }), true);
 eq("keep: story titled with a date is named", keepOnClose({ title: journalTitle(day), kind: "story", content: starterContent("story"), createdAt: dc }), true);
 
+// ── re-check (round 2): the stricter isDateLine and date-line writing ──
+eq("dateline: old CLDR form with a comma after the year", isDateLine("2026, നവംബർ 3, ചൊവ്വാഴ്‌ച"), true);
+eq("dateline: no commas", isDateLine("2026 നവംബർ 28 ശനിയാഴ്ച"), true);
+eq("dateline: extra spaces and NBSP", isDateLine("  2026  നവംബർ\u00a028,  ശനിയാഴ്ച  "), true);
+eq("dateline: ZWNJ in the weekday and month", isDateLine("2026 ഒക്‌ടോബർ 4, ഞായറാഴ്‌ച"), true);
+eq("dateline: shortDate", [isDateLine("28 നവം"), isDateLine("28 നവം 2025"), isDateLine(shortDate(new Date(2025, 0, 5), new Date(2026, 0, 1)))], [true, true, true]);
+eq("dateline: space before the comma", isDateLine("2026 നവംബർ 28 , ശനിയാഴ്ച"), true, "info: kept as writing (safe direction), card shows it as the first line");
+eq("dateline: older CLDR August spelling ആഗസ്റ്റ്", isDateLine("2019 ആഗസ്റ്റ് 15, വ്യാഴാഴ്ച"), true, "info: older browsers' ICU; kept as writing (safe direction)");
+eq("dateline: day 0 / 99 still the shape", isDateLine("2026 നവംബർ 99, ശനിയാഴ്ച"), true);
+eq("not a dateline: date plus place", isDateLine("2026 നവംബർ 28, ശനിയാഴ്ച, കോഴിക്കോട്"), false);
+eq("not a dateline: shortDate plus a word", isDateLine("28 നവം രാവിലെ"), false);
+eq("not a dateline: short month inside a word", isDateLine("28 നവംബറിൽ"), false);
+eq("not a dateline: weekday alone", isDateLine("ശനിയാഴ്ച"), false);
+eq("not a dateline: English date", isDateLine("28 November 2026, Saturday"), false);
+const dl = (t: string) => ({ type: "doc", content: [{ type: "styledBlock", attrs: { variant: "title" } }, { type: "styledBlock", attrs: { variant: "dateline" }, content: [{ type: "text", text: t }] }, { type: "paragraph" }] });
+eq("keep: place added to the date", keepOnClose({ title: journalTitle(day), kind: "diary", content: dl(`${todayLine(day)}, കോഴിക്കോട്`), createdAt: dc }), true);
+eq("keep: date line corrected to yesterday only", keepOnClose({ title: journalTitle(day), kind: "diary", content: dl(todayLine(new Date(2026, 10, 27))), createdAt: dc }), false);
+eq("keep: date line changed to a short date only", keepOnClose({ title: journalTitle(day), kind: "diary", content: dl("28 നവം"), createdAt: dc }), false);
+eq("keep: old ICU date line only", keepOnClose({ title: journalTitle(day), kind: "diary", content: dl("2026 നവംബർ 28, ശനിയാഴ്‌ച"), createdAt: dc }), false);
+eq("keep: date line emptied", keepOnClose({ title: journalTitle(day), kind: "diary", content: dl(""), createdAt: dc }), false);
+eq("keep: a story's author line is still not writing", keepOnClose({ title: "പുതിയ ചെറുകഥ", kind: "story", content: { type: "doc", content: [{ type: "styledBlock", attrs: { variant: "title" } }, { type: "styledBlock", attrs: { variant: "author" }, content: [{ type: "text", text: "ഫാത്തിമ" }] }, { type: "paragraph" }] } }), false);
+eq("preview: a date line with a place shows as the first line", journalPreview("", dc, [`${todayLine(day)}, കോഴിക്കോട്`, "ബസ് വൈകി."]), { heading: `${todayLine(day)}, കോഴിക്കോട്`, body: "ബസ് വൈകി." });
+
 console.log(`\n${fails} failed, ${known} known (reported)`);
 process.exit(fails ? 1 : 0);

@@ -144,7 +144,8 @@ const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("li
   await page.waitForSelector("main li a[href*='/write/']");
   const card = await page.locator("main li a[href*='/write/']").first().innerText();
   console.log(`INFO LA card for a journal titled in Kerala: ${card.replace(/\s+/g, " ")}`);
-  check("journal titled in another time zone shows its first line, not the Kerala date, as title (Note)", !card.includes("2026 നവംബർ 28"), "the Kerala date title counts as a real title on this device, beside a 27 calendar block");
+  // finding 7: lead put it in Open items (no change), so this only reports
+  console.log(`INFO other time zone: the Kerala date title ${card.includes("2026 നവംബർ 28") ? "still shows as the title (open item)" : "no longer shows as the title"}`);
   await page.goto(`${BASE}/print/?journals=1&from=2020-01-01&to=2020-01-02`);
   await page.addInitScript(() => (window.print = () => {}));
   await page.waitForTimeout(4000);
@@ -169,6 +170,32 @@ const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("li
   await page.waitForTimeout(500);
   check("search finds a word in the 11th line of a journal", (await page.locator("main li a[href*='/write/']").count()) === 1, "only the first 8 lines are searched");
   check("no page errors (deep search)", errors.length === 0, errors.join(" | "));
+  await ctx.close();
+}
+
+// ── 6. typing right as ‹ is pressed: nothing lands half-way ──
+{
+  const a = new Date(2026, 10, 20, 9), b = new Date(2026, 10, 21, 9);
+  const seed = [journal(50, a, "", [sb("title"), sb("dateline", line(a)), p("ഒന്നാം ദിവസം.")]), journal(51, b, "", [sb("title"), sb("dateline", line(b)), p("രണ്ടാം ദിവസം.")])];
+  const { ctx, page, errors } = await open(seed);
+  await page.goto(`${BASE}/write/?id=${uuid(51)}`);
+  await page.waitForSelector(".ProseMirror");
+  await page.waitForTimeout(800);
+  await page.locator(".ProseMirror p").last().click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" abc", { delay: 5 });
+  await page.locator("button[aria-label^='Previous journal']").click();
+  await page.keyboard.type("XYZ", { delay: 0 });
+  await page.waitForURL((u) => u.searchParams.get("id") === uuid(50), { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(1200);
+  const docs = await stored(page);
+  const A = JSON.stringify(docs.find((d) => d.id === uuid(50))?.content ?? "");
+  const B = JSON.stringify(docs.find((d) => d.id === uuid(51))?.content ?? "");
+  const shown = await page.locator(".ProseMirror").innerText();
+  check("‹ after typing: the left journal keeps ' abc' (Manglish: അബ്ച്)", B.includes("abc") || B.includes("അബ്ച്"), B.slice(-120));
+  check("keys pressed during ‹ never reach the next journal", !A.includes("XYZ") && !shown.includes("XYZ"), shown.slice(0, 80));
+  console.log(`INFO keys pressed during ‹ ${B.includes("XYZ") ? "were saved in the journal being left" : "were dropped (editor read-only while saving)"}`);
+  check("no page errors (typing during ‹)", errors.length === 0, errors.join(" | "));
   await ctx.close();
 }
 

@@ -171,6 +171,32 @@ void main() {
     expect(keep(_doc([_sb('title'), _sb('dateline', '${todayLine(day)}, കോഴിക്കോട്')])), isTrue, reason: 'a place added to the date');
   });
 
+  test('round 2: only whole dates are date lines; a date line with more keeps the journal', () {
+    expect(isDateLine('2026, നവംബർ 3, ചൊവ്വാഴ്\u200cച'), isTrue, reason: 'old CLDR form');
+    expect(isDateLine('2026 നവംബർ 28 ശനിയാഴ്ച'), isTrue);
+    expect(isDateLine('  2026  നവംബർ\u00a028,  ശനിയാഴ്ച  '), isTrue);
+    expect(isDateLine('2026 ഒക്\u200cടോബർ 4, ഞായറാഴ്\u200cച'), isTrue);
+    expect([isDateLine('28 നവം'), isDateLine('28 നവം 2025'), isDateLine(shortDate(DateTime(2025, 1, 5), DateTime(2026, 1, 1)))], [true, true, true]);
+    expect(isDateLine('2026 നവംബർ 28, ശനിയാഴ്ച, കോഴിക്കോട്'), isFalse);
+    expect(isDateLine('28 നവം രാവിലെ'), isFalse);
+    expect(isDateLine('28 നവംബറിൽ'), isFalse);
+    expect(isDateLine('ശനിയാഴ്ച'), isFalse);
+    expect(isDateLine('28 November 2026, Saturday'), isFalse);
+    final c = day.toUtc();
+    Json dl(String t) => _doc([_sb('title'), _sb('dateline', t), {'type': 'paragraph'}]);
+    bool keep(Json content) => keepOnClose(title: journalTitle(day), kind: DocKind.diary, content: content, createdAt: c);
+    expect(keep(dl(todayLine(DateTime(2026, 11, 27)))), isFalse, reason: 'date line changed to another date only');
+    expect(keep(dl('28 നവം')), isFalse);
+    expect(keep(dl('2026 നവംബർ 28, ശനിയാഴ്\u200cച')), isFalse, reason: 'old ICU date only');
+    expect(keep(dl('')), isFalse);
+    expect(
+      keepOnClose(title: 'പുതിയ ചെറുകഥ', kind: DocKind.story, content: _doc([_sb('title'), _sb('author', 'ഫാത്തിമ'), {'type': 'paragraph'}])),
+      isFalse,
+      reason: "a story's author line is still not writing",
+    );
+    expect(journalPreview('', c, ['${todayLine(day)}, കോഴിക്കോട്', 'ബസ് വൈകി.']), (heading: '${todayLine(day)}, കോഴിക്കോട്', body: 'ബസ് വൈകി.'));
+  });
+
   test('Word: control characters a paste can bring never reach document.xml', () {
     final xml = _documentXml(workDocx(
       title: 'വരി',

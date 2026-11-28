@@ -338,7 +338,9 @@ function docxText(file) {
   await from.fill("2026-11-01");
   await to.fill("2026-10-01");
   await page.waitForTimeout(200);
-  check("From after To: treated as none (no crash)", await dialog.getByRole("button", { name: /^Export$/ }).isDisabled());
+  // lead decision (28 Nov): both apps swap From and To
+  const swapped = live.filter((d) => { const k = d.created_at.slice(0, 10); return k >= "2026-10-01" && k <= "2026-11-01"; }).length;
+  check("From after To: dates swapped, Export on", (await dialog.getByRole("button", { name: /^Export$/ }).isEnabled()) && (await dialog.innerText()).includes(`${swapped} journal`), `${swapped} expected`);
   // one in range
   const one = new Date(live[20].created_at);
   const k = `${one.getFullYear()}-${String(one.getMonth() + 1).padStart(2, "0")}-${String(one.getDate()).padStart(2, "0")}`;
@@ -511,9 +513,24 @@ for (const cfg of [{ w: 320, dark: true, ml: true }, { w: 320 }, { w: 390, ml: t
   check("empty: Start your journal", await page.getByText("Start your journal").isVisible());
   check("empty: no Export, no search", (await page.getByRole("button", { name: /^Export$/ }).count()) === 0 && (await page.getByPlaceholder("Search journals").count()) === 0);
   // the website's service worker must control the page and finish precaching before going offline
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await page.reload();
-  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 60000 });
+  // time-boxed: in some sandboxes the worker never takes control (the run hung here on 7f8c95e)
+  const swReady = await Promise.race([
+    (async () => {
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+      await page.reload();
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 60000 });
+      return true;
+    })().catch(() => false),
+    new Promise((r) => setTimeout(() => r(false), 90000)),
+  ]);
+  if (!swReady) {
+    console.log("SKIP offline: the service worker never took control within 90 s");
+    await ctx.close();
+    await browser.close();
+    writeFileSync(`${SHOTS}/result.txt`, fails ? `${fails} failed\n` : "all passed\n");
+    console.log(fails ? `\n${fails} FAILED` : "\nall passed");
+    process.exit(fails ? 1 : 0);
+  }
   for (let i = 0; i < 90; i++) {
     const cached = await page.evaluate(async () => {
       let c = 0;

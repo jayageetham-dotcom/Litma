@@ -302,14 +302,30 @@ Actions → **New repository secret**.
    name "Litma" (if taken, for example "Litma Malayalam Writing"), primary language Malayalam or
    English, bundle id `in.getlitma.litma`, SKU `litma-ios`.
 2. Users and Access → **Integrations** → App Store Connect API → Team Keys → **+**: name "GitHub",
-   access **Admin** (Admin lets Xcode create the distribution certificate on GitHub's Mac). Download
+   access **Admin** (used for the TestFlight upload). Download
    the `.p8` file (only once). Note the **Key ID** and the **Issuer ID** at the top of the page.
 3. Secrets: `ASC_KEY_ID` (Key ID), `ASC_ISSUER_ID` (Issuer ID), `ASC_KEY_P8_BASE64`: on the Mac
    run `base64 -i AuthKey_XXXX.p8 | pbcopy` and paste.
-4. Run Actions → **Mobile store builds**. The build appears in App Store Connect → TestFlight after
+4. Signing without new certificates (Apple allows only a few; automatic signing made a new Apple
+   Development certificate on every GitHub Mac until the limit was reached, Release #44). The build
+   signs with the **Apple Distribution** certificate you already made for the Mac App Store (11.1:
+   secrets `MAS_CSC_LINK`, `MAS_CSC_KEY_PASSWORD`; that certificate signs iOS apps too) and an iOS
+   App Store profile:
+   - [developer.apple.com/account/resources/profiles](https://developer.apple.com/account/resources/profiles/list)
+     → **+** → Distribution: **App Store Connect** → Continue → App ID **in.getlitma.litma** →
+     the **Apple Distribution** certificate → name it `Litma iOS App Store` → Generate → Download.
+   - On the Mac: `base64 -i ~/Downloads/Litma_iOS_App_Store.mobileprovision | pbcopy` and add it
+     as secret `IOS_PROVISION_PROFILE_BASE64`.
+   - Certificates (same site): **revoke the old Apple Development certificates** the runners made
+     (they are the ones that filled the limit). Keep **Apple Distribution**, **Mac Installer
+     Distribution** and **Developer ID Application**.
+   - Without the profile or the certificate secrets the build falls back to automatic signing and
+     says so in a warning. A new profile is needed only when the certificate is renewed (yearly):
+     make a new one the same way and replace the secret.
+5. Run Actions → **Mobile store builds**. The build appears in App Store Connect → TestFlight after
    10 to 30 minutes. Answer the export compliance question (Litma uses only standard encryption:
    HTTPS).
-5. Before review: App Privacy (data types match `/privacy/`: email, name, writing, usage
+6. Before review: App Privacy (data types match `/privacy/`: email, name, writing, usage
    statistics that you can switch off; no tracking), privacy policy URL
    `https://getlitma.in/privacy/`, support URL `https://getlitma.in/help/`, screenshots for 6.9"
    and 13" iPad (the screenshots job's pictures can help), and a **demo account** for the reviewer
@@ -449,6 +465,7 @@ and in the desktop help guide.
 - [ ] Supabase "Prevent use of leaked passwords" on (3.5)
 - [ ] Apple: App ID `in.getlitma.litma` with Sign in with Apple; secret `APPLE_TEAM_ID` (10.1)
 - [ ] App Store Connect app and API key; secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`; build in TestFlight (10.2)
+- [ ] iOS App Store profile for `in.getlitma.litma` with the Apple Distribution certificate; secret `IOS_PROVISION_PROFILE_BASE64` (and `MAS_CSC_LINK`, `MAS_CSC_KEY_PASSWORD` from 11.1); old Apple Development certificates revoked (10.2)
 - [ ] Play Console app; upload key secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; first `.aab` uploaded by hand (10.3)
 - [ ] Play service account; secret `PLAY_SERVICE_ACCOUNT_JSON` (10.3)
 - [ ] Store links in `STORE_LINKS` and `latest.json` once the apps are live (10.4)

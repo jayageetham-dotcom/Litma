@@ -122,7 +122,7 @@ Future<void> showJournalExportSheet(BuildContext context, WidgetRef ref, {List<L
     );
 
 class JournalExportSheet extends ConsumerStatefulWidget {
-  const JournalExportSheet({super.key, this.journals, this.current, this.today, this.from, this.to});
+  const JournalExportSheet({super.key, this.journals, this.current, this.today, this.from, this.to, this.working});
   final List<LitmaDoc>? journals;
   final EditorSession? current;
 
@@ -130,6 +130,9 @@ class JournalExportSheet extends ConsumerStatefulWidget {
   final DateTime? today;
   final DateTime? from;
   final DateTime? to;
+
+  /// For screenshots only: show the sheet while a file is being made (done, total).
+  final (int, int)? working;
 
   @override
   ConsumerState<JournalExportSheet> createState() => _JournalExportSheetState();
@@ -154,6 +157,12 @@ class _JournalExportSheetState extends ConsumerState<JournalExportSheet> {
   void initState() {
     super.initState();
     _pdf = ref.read(servicesProvider).prefs.getString(_formatKey) != 'word';
+    final w = widget.working;
+    if (w != null) {
+      _busy = true;
+      _done = w.$1;
+      _total = w.$2;
+    }
     _to = widget.to ?? _today;
     _from = widget.from ?? _today;
     final given = widget.journals;
@@ -391,20 +400,6 @@ class _JournalExportSheetState extends ConsumerState<JournalExportSheet> {
               const SizedBox(width: 10),
               Expanded(child: Text(context.t('journals.exportDialog.private'), style: hint)),
             ]),
-            if (_busy) ...[
-              const SizedBox(height: 18),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(minHeight: 6, value: _total == 0 ? null : _done / _total, color: c.accent, backgroundColor: c.dialogWell),
-              ),
-            ],
-            Semantics(
-              liveRegion: true,
-              child: Padding(
-                padding: EdgeInsets.only(top: _busy ? 8 : 0),
-                child: _busy ? Text(context.t('journals.exportDialog.working', {'n': _done, 'total': _total}), style: hint) : const SizedBox.shrink(),
-              ),
-            ),
             if (_error) ...[
               const SizedBox(height: 14),
               _Notice(icon: LucideIcons.circleAlert, color: c.danger, background: c.dangerSoft, text: context.t('journals.exportDialog.error')),
@@ -418,7 +413,22 @@ class _JournalExportSheetState extends ConsumerState<JournalExportSheet> {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: SizedBox(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // while the file is made, the progress sits with the button, always in view
+            if (_busy) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(minHeight: 6, value: _total == 0 ? null : _done / _total, color: c.accent, backgroundColor: c.dialogWell),
+              ),
+              const SizedBox(height: 8),
+            ],
+            Semantics(
+              liveRegion: true,
+              child: _busy
+                  ? Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(context.t('journals.exportDialog.working', {'n': _done, 'total': _total}), style: hint))
+                  : const SizedBox.shrink(),
+            ),
+            SizedBox(
             height: 50,
             child: FilledButton.icon(
               onPressed: _busy || list == null || picked.isEmpty ? null : _export,
@@ -426,6 +436,7 @@ class _JournalExportSheetState extends ConsumerState<JournalExportSheet> {
               label: Text(context.t(_error ? 'common.retry' : 'journals.exportDialog.button')),
             ),
           ),
+          ]),
         ),
       ),
     ]);

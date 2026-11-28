@@ -160,7 +160,11 @@ class JournalsSkeleton extends StatelessWidget {
     Widget card() => Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(LitmaRadius.lg), border: Border.all(color: c.line)),
-          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // only the bones shimmer: the shader paints every opaque pixel, so the card stays outside
+          child: Shimmer(
+            base: c.subtle,
+            glow: c.surface,
+            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Bone(width: 48, height: 66, radius: 10),
               SizedBox(width: 14),
@@ -177,16 +181,13 @@ class JournalsSkeleton extends StatelessWidget {
             Bone(height: 10),
             SizedBox(height: 8),
             Bone(width: 180, height: 10),
-          ]),
+            ]),
+          ),
         );
-    return Shimmer(
-      base: c.subtle,
-      glow: c.surface,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(padding: EdgeInsets.fromLTRB(4, 10, 4, 12), child: Bone(width: 110, height: 14)),
-        for (var i = 0; i < count; i++) ...[card(), const SizedBox(height: 12)],
-      ]),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(4, 10, 4, 12), child: Shimmer(base: c.subtle, glow: c.surface, child: const Bone(width: 110, height: 14))),
+      for (var i = 0; i < count; i++) ...[card(), const SizedBox(height: 12)],
+    ]);
   }
 }
 

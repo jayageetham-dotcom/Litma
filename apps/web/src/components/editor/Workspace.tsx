@@ -828,9 +828,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
           <button onClick={goToDesk} className={`btn btn-ghost !p-2 ${phone ? "size-11 shrink-0 justify-center" : ""}`} title="Back to desk" aria-label="Back to desk">
             <ArrowLeft size={phone ? 20 : 18} />
           </button>
-          {journal && journalNav("prev")}
-          {/* tablet and up: a fixed width, so › stays in one place from journal to journal */}
-          <div className={journal && !phone ? "w-[min(36rem,40vw)] min-w-0 shrink" : "min-w-0 flex-1"}>
+          <div className="min-w-0 flex-1">
             <div className="group/title relative max-w-xl">
             <input
               value={title}
@@ -973,8 +971,13 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
             </div>
             )}
           </div>
-          {journal && journalNav("next")}
-          {journal && !phone && <div className="flex-1" />}
+          {/* journals: ‹ › as one small pair at the end of the title (owner, 29 Nov: beside ← they looked like two back buttons) */}
+          {journal && (
+            <div role="group" aria-label={t("journals.title")} className="flex shrink-0 items-center gap-0.5">
+              {journalNav("prev")}
+              {journalNav("next")}
+            </div>
+          )}
 
           <TimerChip onOpen={() => openPanel("goals")} />
           {phone ? (

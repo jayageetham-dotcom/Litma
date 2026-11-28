@@ -3,6 +3,11 @@
 The website, and the shared code the desktop app bundles. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-11-29: Journal arrows at the end of the title bar (branch `journal-arrows`)
+
+- Owner (29 Nov): ← and ‹ side by side looked like two back buttons. Now ← stays alone at the left and ‹ › sit as one pair after the title and its Started · Edited line, before Export (`components/editor/Workspace.tsx`: title block `flex-1` again, the fixed-width wrapper from review finding 4 is gone; the pair keeps its place because the title takes the room between). Labels: en `journals.prev`/`next` now "Earlier journal, {date}" / "Later journal, {date}", ml next is "പിന്നീടുള്ള ജേണൽ, {date}" (prev kept). Help `04-writing-types.md` (Move between journals) updated. Phone: flutter-dev.
+- Checked: typecheck, local build, i18n:check; Playwright `/tmp/pw/arrows.mjs` at 320/390/1440 × light/dark × en/ml for the first, middle and latest journal: no overflow, ‹ › 44 × 44 on phones (32 on desktop), the end arrow disabled; pictures `/tmp/arrows/editor-<first|middle|latest>-<width>-<theme>-<lang>.png`. Needs a desktop Release.
+
 ## Open items
 
 - The 2026-11-07 Manglish "finish on leaving the word" rule passes in Chromium with iPhone 13 and

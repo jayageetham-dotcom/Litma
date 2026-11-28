@@ -94,8 +94,8 @@ void main() {
     expect(contentsEntry(jb), '${todayLine(b)} · മഴ പെയ്ത വൈകുന്നേരം');
     expect(doc, contains('ജേണലുകൾ'));
     expect(doc, contains('ഉള്ളടക്കം'));
-    expect(doc, contains('1.  ${todayLine(a)}'));
-    expect(doc, contains('2.  ${todayLine(b)} · മഴ പെയ്ത വൈകുന്നേരം'));
+    expect(doc, contains('1. ${todayLine(a)}'));
+    expect(doc, contains('2. ${todayLine(b)} · മഴ പെയ്ത വൈകുന്നേരം'));
     expect('<w:br w:type="page"/>'.allMatches(doc).length, 2);
     final first = doc.indexOf('അച്ഛൻ പാടത്തേക്കു പോയി.'), second = doc.indexOf('ഫാത്തിമ ടീച്ചറും ജോസഫ് ചേട്ടനും.');
     expect(first > doc.indexOf('<w:br w:type="page"/>') && first < second, isTrue, reason: 'oldest first, after the contents');

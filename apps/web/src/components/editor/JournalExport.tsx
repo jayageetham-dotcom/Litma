@@ -143,7 +143,7 @@ export function JournalExport({ current, onClose, beforeExport }: { current?: Li
               role="radio"
               aria-checked={value === o.v}
               onClick={() => set(o.v)}
-              className={`min-h-11 flex-1 rounded-[10px] px-2 text-[15px] ${value === o.v ? "bg-dialog font-semibold text-ink shadow-sm" : "text-muted"}`}
+              className={`min-h-11 flex-1 rounded-[10px] px-2 text-[15px] max-[359px]:text-[13px] ${value === o.v ? "bg-dialog font-semibold text-ink shadow-sm" : "text-muted"}`}
             >
               {o.short ?? o.label}
             </button>
@@ -184,6 +184,20 @@ export function JournalExport({ current, onClose, beforeExport }: { current?: Li
         <input type="date" className={`field w-full ${phone ? "!text-base" : "!pl-9"}`} value={value} min={min} max={max} onChange={(e) => set(e.target.value)} />
       </span>
     </label>
+  );
+
+  // phones: the progress sits in the sticky footer above Export, so it is always in view
+  const progress = (
+    <div aria-live="polite" className={busy ? (phone ? "mb-3" : "") : "sr-only"}>
+      {busy && (
+        <>
+          <div className="h-1.5 overflow-hidden rounded-full bg-dialog-well">
+            <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${busy.total ? (busy.n / busy.total) * 100 : 0}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-muted">{t("journals.exportDialog.working", { n: busy.n, total: busy.total })}</p>
+        </>
+      )}
+    </div>
   );
 
   const body = (
@@ -230,16 +244,7 @@ export function JournalExport({ current, onClose, beforeExport }: { current?: Li
           {t("journals.exportDialog.error")}
         </p>
       )}
-      <div aria-live="polite" className={busy ? "" : "sr-only"}>
-        {busy && (
-          <>
-            <div className="h-1.5 overflow-hidden rounded-full bg-dialog-well">
-              <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${busy.total ? (busy.n / busy.total) * 100 : 0}%` }} />
-            </div>
-            <p className="mt-2 text-sm text-muted">{t("journals.exportDialog.working", { n: busy.n, total: busy.total })}</p>
-          </>
-        )}
-      </div>
+      {!phone && progress}
     </div>
   );
 
@@ -255,7 +260,10 @@ export function JournalExport({ current, onClose, beforeExport }: { current?: Li
       <Sheet mode="sheet" title={t("journals.exportDialog.title")} onClose={close}>
         {body}
         {/* the Export button stays reachable at the bottom of the sheet */}
-        <div className="sticky -bottom-6 -mx-5 mt-6 border-t border-line px-5 pb-1 pt-4 dialog !border-x-0 !border-b-0 !shadow-none">{button}</div>
+        <div className="sticky -bottom-6 -mx-5 mt-6 border-t border-line px-5 pb-1 pt-4 dialog !border-x-0 !border-b-0 !shadow-none">
+          {progress}
+          {button}
+        </div>
       </Sheet>
     );
   return <ExportDialog title={t("journals.exportDialog.title")} onClose={close} footer={

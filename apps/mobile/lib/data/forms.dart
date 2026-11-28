@@ -57,7 +57,7 @@ bool hasWriting(Json? content, DocKind kind) {
     if (t.isEmpty) continue;
     if (b is Map && b['type'] == 'styledBlock' && _autoFilled.contains((b['attrs'] as Map?)?['variant'])) {
       // a date line counts as writing once it holds more than a date the apps wrote (", കോഴിക്കോട്")
-      if ((b['attrs'] as Map?)?['variant'] == 'dateline' && !isWrittenDate(t)) return true;
+      if ((b['attrs'] as Map?)?['variant'] == 'dateline' && !isDateLine(t)) return true;
       continue;
     }
     if (!starter.contains(t)) return true;
@@ -321,14 +321,15 @@ List<String> menuVariants(DocKind kind) => switch (kind) {
       DocKind.blank => ['title', 'subhead', 'chapter', 'pullquote'],
     };
 
-/// A line the apps wrote as a date heading ("2026 നവംബർ 28, ശനിയാഴ്ച", older ICU forms too). Same as `isDateLine`.
-bool isDateLine(String line) => isWrittenDate(line) || _shortDateLine.hasMatch(_plainTitle(line));
+/// Only whole dates: "2026 നവംബർ 28, ശനിയാഴ്ച" (`todayLine`, or the old ICU form once its joiners
+/// are gone; commas optional) or "28 നവം" / "28 നവം 2025" (`shortDate`). A writer's own line with a
+/// month and a year ("2025 ജനുവരിയിൽ ഞാൻ…") is not a date line.
+bool isDateLine(String line) {
+  final t = _plainTitle(line);
+  return _dateLine.hasMatch(t) || _shortDateLine.hasMatch(t);
+}
 
-/// "2026 നവംബർ 28, ശനിയാഴ്ച" (`todayLine`) or the old ICU form "2026, നവംബർ 3, ചൊവ്വാഴ്‌ച" (joiners
-/// ignored), and nothing else on the line: a date the apps wrote (`isWrittenDate`).
-bool isWrittenDate(String line) => _dateLine.hasMatch(_plainTitle(line));
-
-final _dateLine = RegExp('^\\d{4},? (${_months.join('|')}) \\d{1,2}, (${_weekdays.join('|')})\$');
+final _dateLine = RegExp('^\\d{4},? (${_months.join('|')}) \\d{1,2},? (${_weekdays.join('|')})\$');
 final _shortDateLine = RegExp('^\\d{1,2} (${_shortMonths.join('|')})( \\d{4})?\$');
 
 /// What a journal card shows (`journalPreview`). [lines]: the journal's lines of text in order (title

@@ -138,7 +138,9 @@ A new journal you leave without writing anything is removed, like any other empt
 
 In a journal, the arrows on each side of the title open the journal you started before (‹) and after (›) it. Your writing is saved first. Under the title you see when the journal was started and last edited. At your first or latest journal that arrow is greyed out.
 
-### Export your journals {#export-journals}
+## Export your journals {#export-journals}
+
+Put one journal, or every journal started between two dates, into a single PDF or Word file. Journals can't be shared by link, so this is how you print them or send them to someone.
 
 1. In a journal choose **Export** at the top (phone: **More → Export journals**), or choose **Export** on the Journals tab.
 2. Pick **This journal** or **All journals**. For all journals, pick the dates they were started between.

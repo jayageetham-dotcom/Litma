@@ -15,6 +15,8 @@ export interface LitmaDoc {
   excerpt?: string;
   /** journals in a desk listing: the first lines of text, title and date lines included */
   lines?: string[];
+  /** journals in a desk listing: their whole text, for search */
+  text?: string;
   created_at: string;
   updated_at: string;
 }

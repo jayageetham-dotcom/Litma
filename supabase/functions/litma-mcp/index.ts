@@ -13,7 +13,7 @@ import { cors, json, preflight } from "../_shared/cors.ts";
 import { recordUsage } from "../_shared/usage.ts";
 import { textToNodes, toMarkdown, toPlainText, type JSONContent } from "../_shared/serialize.ts";
 import { WRITING_GUIDES } from "../_shared/guides.ts";
-import { FORM_NAMES, KINDS, defaultTitle, isDefaultTitle, isUntitledJournal, journalTitle, keepOnClose, newSettings, starterContent, withAuthor, type DocKind } from "../_shared/forms.ts";
+import { FORM_NAMES, KINDS, defaultTitle, isDefaultTitle, isUntitledJournal, journalTitle, keepOnClose, todayLine, newSettings, starterContent, withAuthor, type DocKind } from "../_shared/forms.ts";
 import { createDictionary, mlShardName } from "../_shared/dict.ts";
 import { RHYME_KINDS, createRhymes, rhymeKey, type RhymeKind } from "../_shared/rhyme.ts";
 import { createSpeller, type EngineVerdict, type SpellEngine } from "../_shared/spell.ts";
@@ -122,15 +122,23 @@ const DESTRUCTIVE = { destructiveHint: true };
  * "Now" as a Date whose local fields are the writer's wall clock in `tz` (an IANA zone; Kerala time
  * when none or an unknown one is given), so journal dates match the writer's day, not the server's.
  */
-function writerNow(tz?: unknown): Date {
+function writerTime(at: Date | string, tz?: unknown): Date {
+  const when = at instanceof Date ? at : new Date(at);
   const zone = typeof tz === "string" && tz ? tz : "Asia/Kolkata";
   try {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date()).map((p) => [p.type, p.value]));
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(when).map((p) => [p.type, p.value]));
     return new Date(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute));
   } catch {
-    return zone === "Asia/Kolkata" ? new Date() : writerNow("Asia/Kolkata");
+    return zone === "Asia/Kolkata" ? when : writerTime(when, "Asia/Kolkata");
   }
 }
+const writerNow = (tz?: unknown) => writerTime(new Date(), tz);
+/** The writer's local day of a stored time, "YYYY-MM-DD". */
+const writerDay = (at: unknown, tz?: unknown) => {
+  const d = writerTime(String(at), tz);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const TZ_PROP = S("string", "The writer's time zone (IANA, e.g. Asia/Kolkata, Asia/Dubai), for journal dates; Kerala time when left out");
 const JOURNAL_PRIVATE = "Journals are private: they can't be shared by link or added to a book. Export them as PDF or Word in Litma instead.";
 
 const TOOLS: Tool[] = [
@@ -139,7 +147,7 @@ const TOOLS: Tool[] = [
     name: "list_documents",
     title: "List documents",
     description: "List the writer's works (novels, stories, poems, screenplays, features…) and journals with id, title, writing type (സാഹിത്യരൂപം), words and last edit. Journals are marked [Journal] with the day they were started; they are private and can't be shared or added to books. The work the writer pinned to the top of the desk (the work in progress) comes first, marked PINNED. Set trash=true for deleted works.",
-    inputSchema: { type: "object", properties: { kind: S("string", `Only this writing type (${KIND_HELP})`, { enum: KINDS }), trash: S("boolean", "List the trash instead"), limit: S("number", "Max results (default 50)") } },
+    inputSchema: { type: "object", properties: { kind: S("string", `Only this writing type (${KIND_HELP})`, { enum: KINDS }), trash: S("boolean", "List the trash instead"), limit: S("number", "Max results (default 50)"), timezone: TZ_PROP } },
     annotations: RO,
     async run(a, u) {
       let q = db.from("documents").select("id,title,kind,word_count,created_at,updated_at").eq("user_id", u).eq("archived", !!a.trash).order("updated_at", { ascending: false }).limit(Number(a.limit) || 50);
@@ -149,7 +157,7 @@ const TOOLS: Tool[] = [
       if (!data?.length) return out(a.trash ? "The trash is empty." : "No documents yet.");
       const pinned = a.trash ? null : await pinnedWork(u);
       const rows = [...data].sort((x, y) => Number(y.id === pinned) - Number(x.id === pinned));
-      const type = (d: Json) => (d.kind === "diary" ? `[Journal, started ${String(d.created_at).slice(0, 10)}]` : `[${formName(String(d.kind)).en}]`);
+      const type = (d: Json) => (d.kind === "diary" ? `[Journal, started ${writerDay(d.created_at, a.timezone)}]` : `[${formName(String(d.kind)).en}]`);
       return out(rows.map((d) => `- ${d.id === pinned ? "PINNED: " : ""}${d.title} ${type(d)} — ${d.word_count} words — updated ${d.updated_at} — id: ${d.id}`).join("\n"));
     },
   },
@@ -207,7 +215,7 @@ const TOOLS: Tool[] = [
         title: S("string", "Title (a journal without one is named after today's date)"),
         kind: S("string", `Writing type (${KIND_HELP})`, { enum: KINDS }),
         text: S("string", "Optional starting text"),
-        timezone: S("string", "The writer's time zone (IANA, e.g. Asia/Kolkata, Asia/Dubai), for a journal's date"),
+        timezone: TZ_PROP,
       },
       required: ["kind"],
     },
@@ -217,9 +225,21 @@ const TOOLS: Tool[] = [
       const title = String(a.title || (kind === "diary" ? journalTitle(now) : defaultTitle(kind)));
       // an empty work starts with the writer's name on the author line, as in the apps
       const prof = a.text ? null : (await db.from("profiles").select("pen_name, display_name").eq("id", u).maybeSingle()).data as Json | null;
+      // a journal is laid out as in the apps: the title block (empty unless named), the date line, then the text
       const content: JSONContent = a.text
-        ? { type: "doc", content: [{ type: "styledBlock", attrs: { variant: "title" }, content: [{ type: "text", text: title }] }, ...textToNodes(String(a.text), kind)] }
-        : withAuthor(starterContent(kind) as JSONContent, String(prof?.pen_name || prof?.display_name || ""));
+        ? kind === "diary"
+          ? {
+              type: "doc",
+              content: [
+                { type: "styledBlock", attrs: { variant: "title" }, ...(a.title ? { content: [{ type: "text", text: title }] } : {}) },
+                { type: "styledBlock", attrs: { variant: "dateline" }, content: [{ type: "text", text: todayLine(now) }] },
+                ...textToNodes(String(a.text), kind),
+              ],
+            }
+          : { type: "doc", content: [{ type: "styledBlock", attrs: { variant: "title" }, content: [{ type: "text", text: title }] }, ...textToNodes(String(a.text), kind)] }
+        : kind === "diary"
+          ? { type: "doc", content: [{ type: "styledBlock", attrs: { variant: "title" }, ...(a.title ? { content: [{ type: "text", text: title }] } : {}) }, { type: "styledBlock", attrs: { variant: "dateline" }, content: [{ type: "text", text: todayLine(now) }] }, { type: "paragraph" }] }
+          : withAuthor(starterContent(kind) as JSONContent, String(prof?.pen_name || prof?.display_name || ""));
       const plain = toPlainText(content);
       const { data, error } = await db
         .from("documents")
@@ -293,6 +313,7 @@ const TOOLS: Tool[] = [
         margins: S("object", "mm: {top,bottom,left,right}"),
         goal: S("number", "Word goal"),
         notes: S("string", "Replace the writer's notes"),
+        timezone: TZ_PROP,
       },
       required: ["id"],
     },
@@ -301,7 +322,7 @@ const TOOLS: Tool[] = [
       if (!d) return out("Document not found.", true);
       const st = { ...(d.settings as Json) };
       // a new work with its own title is kept (the keep rule, `keepOnClose`); a journal's date title doesn't count
-      const named = (t: string) => (d.kind === "diary" ? !isUntitledJournal(t, String(d.created_at)) : !isDefaultTitle(t, d.kind as DocKind));
+      const named = (t: string) => (d.kind === "diary" ? !isUntitledJournal(t, writerTime(String(d.created_at), a.timezone)) : !isDefaultTitle(t, d.kind as DocKind));
       if (a.title && named(String(a.title))) delete st.pristine;
       for (const k of ["pageSize", "font", "fontSize", "lineHeight", "margins", "goal", "notes"]) if (a[k] !== undefined) st[k] = a[k];
       const patch: Json = { settings: st };

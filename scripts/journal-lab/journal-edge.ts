@@ -81,9 +81,9 @@ eq("a non-journal default isn't a journal default", isUntitledJournal("പുത
 eq("dateline: new", isDateLine(todayLine(new Date(2026, 10, 28))), true);
 eq("dateline: ICU old web", isDateLine("2026 നവംബർ 28, ശനിയാഴ്‌ച"), true);
 eq("dateline: old chillu (ZWJ) month", isDateLine("2026 നവംബര്‍ 28, ശനിയാഴ്ച"), false, "info only: no app writes these");
-eq("prose: 'In January 2025 I started work'", isDateLine("2025 ജനുവരിയിൽ ഞാൻ ജോലി തുടങ്ങി."), false, "isDateLine: any short line with a year and a month name");
-eq("prose: 'Married in May 1998.'", isDateLine("1998 മേയ് മാസം ഇക്കയുടെ കല്യാണം."), false, "isDateLine: any short line with a year and a month name");
-eq("prose: 'The 2018 August flood'", isDateLine("2018 ഓഗസ്റ്റിലെ വെള്ളപ്പൊക്കം"), false, "isDateLine: any short line with a year and a month name");
+eq("prose: 'In January 2025 I started work'", isDateLine("2025 ജനുവരിയിൽ ഞാൻ ജോലി തുടങ്ങി."), false);
+eq("prose: 'Married in May 1998.'", isDateLine("1998 മേയ് മാസം ഇക്കയുടെ കല്യാണം."), false);
+eq("prose: 'The 2018 August flood'", isDateLine("2018 ഓഗസ്റ്റിലെ വെള്ളപ്പൊക്കം"), false);
 eq("prose: long sentence with a date", isDateLine("1998-ൽ ഇക്കയുടെ കല്യാണം നവംബർ മാസത്തിലായിരുന്നു, വീട്ടിൽ എല്ലാവരും ഉണ്ടായിരുന്നു"), false);
 eq("empty line", isDateLine(""), false);
 
@@ -109,8 +109,7 @@ eq("untitled, whitespace lines", journalPreview("", created, ["   ", "\t", "ജ�
 eq(
   "untitled whose first line mentions a month and year",
   journalPreview("", created, ["2025 ജനുവരിയിൽ ഞാൻ ജോലി തുടങ്ങി.", "ഇന്ന് ഒരു വർഷം."]),
-  { heading: "2025 ജനുവരിയിൽ ഞാൻ ജോലി തുടങ്ങി.", body: "ഇന്ന് ഒരു വർഷം." },
-  "isDateLine drops the writer's first line"
+  { heading: "2025 ജനുവരിയിൽ ഞാൻ ജോലി തുടങ്ങി.", body: "ഇന്ന് ഒരു വർഷം." }
 );
 eq(
   "mixed Malayalam and English, numbers",
@@ -144,14 +143,12 @@ eq("keep: a second New entry dateline only", keepOnClose({ title: journalTitle(d
 eq(
   "keep: writer typed after the date, inside the dateline",
   keepOnClose({ title: journalTitle(day), kind: "diary", content: { type: "doc", content: [{ type: "styledBlock", attrs: { variant: "title" } }, { type: "styledBlock", attrs: { variant: "dateline" }, content: [{ type: "text", text: `${todayLine(day)} ഇന്ന് നല്ല മഴയായിരുന്നു` }] }] }, createdAt: dc }),
-  true,
-  "hasWriting skips every dateline block, even one the writer wrote in: discarded on close"
+  true
 );
 eq(
   "keep: writer replaced the dateline with text",
   keepOnClose({ title: journalTitle(day), kind: "diary", content: { type: "doc", content: [{ type: "styledBlock", attrs: { variant: "title" } }, { type: "styledBlock", attrs: { variant: "dateline" }, content: [{ type: "text", text: "അച്ഛൻ പാടത്ത് പോയി" }] }] }, createdAt: dc }),
-  true,
-  "hasWriting skips every dateline block, even one the writer wrote in: discarded on close"
+  true
 );
 eq("keep: date title without createdAt counts as named (callers must pass it)", keepOnClose({ title: journalTitle(day), kind: "diary", content: starter }), true);
 eq("keep: Manglish typed but not converted", keepOnClose({ title: journalTitle(day), kind: "diary", content: withBlocks(para("innu mazha")), createdAt: dc }), true);

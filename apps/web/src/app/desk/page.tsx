@@ -1,6 +1,6 @@
 "use client";
 import { matchesSearch, searchRank } from "@litma/shared/search";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BookPlus, Copy, Download, FileUp, Pin, PinOff, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
@@ -142,9 +142,11 @@ function Desk() {
     if (at > 0) list.unshift(...list.splice(at, 1));
     return list;
   }, [docs, q, filter, sort, pinned, view]);
+  // the whole text is searched; the list follows the box a moment later, so typing stays quick
+  const jq = useDeferredValue(q);
   const journalsShown = useMemo(
-    () => (view === "journals" && docs ? docs.filter((d) => matchesSearch(`${d.title} ${(d.lines ?? []).join(" ")}`, q)) : []),
-    [docs, q, view]
+    () => (view === "journals" && docs ? docs.filter((d) => matchesSearch(`${d.title} ${d.text ?? (d.lines ?? []).join(" ")}`, jq)) : []),
+    [docs, jq, view]
   );
   const totalWords = (docs ?? []).reduce((n, d) => n + (d.word_count || 0), 0);
   const kindsUsed = Array.from(new Set((docs ?? []).map((d) => d.kind)));
@@ -370,7 +372,7 @@ function Desk() {
         )}
         {view === "journals" && docs && docs.length > 0 && (
           <>
-            {q.trim() && journalsShown.length === 0 && <p className="mt-10 text-muted">{t("journals.noMatch", { q })}</p>}
+            {jq.trim() && journalsShown.length === 0 && <p className="mt-10 text-muted">{t("journals.noMatch", { q: jq })}</p>}
             <JournalList docs={journalsShown} onTrash={trashJournal} />
           </>
         )}

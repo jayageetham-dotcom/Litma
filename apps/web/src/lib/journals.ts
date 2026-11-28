@@ -21,8 +21,9 @@ export function dayKey(d: Date | string): string {
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
 }
 
-/** Journals whose started day lies between `from` and `to` (both "YYYY-MM-DD", inclusive). */
-export function startedBetween(docs: LitmaDoc[], from: string, to: string): LitmaDoc[] {
+/** Journals whose started day lies between `from` and `to` (both "YYYY-MM-DD", inclusive; swapped when From is after To, as on the phone). */
+export function startedBetween(docs: LitmaDoc[], a: string, b: string): LitmaDoc[] {
+  const [from, to] = a && b && a > b ? [b, a] : [a, b];
   return docs.filter((d) => {
     const k = dayKey(d.created_at);
     return (!from || k >= from) && (!to || k <= to);

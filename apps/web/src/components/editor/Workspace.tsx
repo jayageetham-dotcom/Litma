@@ -467,17 +467,20 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
   }, []);
 
   const goToDesk = useCallback(async () => {
+    // nothing typed while the last save is on its way may be lost: stop typing first
+    editor?.setEditable(false);
     await finish();
     router.push(journal ? "/desk/?view=journals" : "/desk/");
-  }, [finish, router, journal]);
+  }, [finish, router, journal, editor]);
 
   /** Another journal: save this one first (or discard it under the keep rule), then open the other. */
   const openJournal = useCallback(
     async (id: string) => {
+      editor?.setEditable(false);
       await finish();
       router.replace(`/write/?id=${id}`);
     },
-    [finish, router]
+    [finish, router, editor]
   );
 
   // Run `finish` only on real exits (tab close / unmount), never on re-renders.

@@ -82,11 +82,12 @@ export function currentTitle(title: string, kind: DocKind): string {
 type Node = { type?: string; text?: string; attrs?: Record<string, any> | null; content?: Node[] };
 const textOf = (n: Node): string => (n.text ?? "") + (n.content ?? []).map(textOf).join("");
 /** Lines a new work fills in by itself: the writer's name and a journal's date. */
-const AUTO_FILLED = new Set(["author", "byline", "dateline"]);
+const AUTO_FILLED = new Set(["author", "byline"]);
 
 /**
  * Has the writer written anything in the body? Text the app put there itself (the author line,
- * a journal's date, a template's labels such as പല്ലവി or കഥാപാത്രങ്ങൾ) doesn't count.
+ * a journal's date, a template's labels such as പല്ലവി or കഥാപാത്രങ്ങൾ) doesn't count. A date
+ * line counts as soon as it holds anything besides a date the apps write ("…, കോഴിക്കോട്").
  */
 export function hasWriting(content: Node | null | undefined, kind: DocKind): boolean {
   const starter = new Set((starterContent(kind).content ?? []).map((b) => textOf(b as Node).trim()).filter(Boolean));
@@ -94,6 +95,7 @@ export function hasWriting(content: Node | null | undefined, kind: DocKind): boo
     const t = textOf(b).trim();
     if (!t) return false;
     if (b.type === "styledBlock" && AUTO_FILLED.has(String(b.attrs?.variant))) return false;
+    if (b.type === "styledBlock" && b.attrs?.variant === "dateline" && isDateLine(t)) return false;
     return !starter.has(t);
   });
 }
@@ -274,10 +276,20 @@ export function isUntitledJournal(title: string | null | undefined, createdAt?: 
   return t === journalTitle(c) || t === day || t === `${day} ${c.getFullYear()}`;
 }
 
-/** A line the app wrote as a date heading ("2026 നവംബർ 28, ശനിയാഴ്ച", older ICU forms too). */
+const alt = (xs: string[]) => xs.join("|");
+/** "2026 നവംബർ 28, ശനിയാഴ്ച" (`todayLine`; the old ICU form is the same once its ZWNJ is gone), commas optional. */
+const LONG_DATE = new RegExp(`^\\d{4},? (?:${alt(ML_MONTHS)}) \\d{1,2},? (?:${alt(ML_WEEKDAYS)})$`);
+/** "28 നവം" or "28 നവം 2025" (`shortDate`). */
+const SHORT_DATE = new RegExp(`^\\d{1,2} (?:${alt(ML_MONTHS_SHORT)})(?: \\d{4})?$`);
+
+/**
+ * A line that is only a date the apps write: "2026 നവംബർ 28, ശനിയാഴ്ച" (`todayLine`, or the
+ * older ICU form with ZWNJ) or "28 നവം" / "28 നവം 2025" (`shortDate`). The writer's own lines
+ * that mention a month and a year ("2025 ജനുവരിയിൽ ഞാൻ…") are not date lines.
+ */
 export function isDateLine(line: string): boolean {
   const t = plainTitle(line);
-  return t.length <= 40 && /\d{4}/.test(t) && ML_MONTHS.some((m) => t.includes(m));
+  return LONG_DATE.test(t) || SHORT_DATE.test(t);
 }
 
 /**

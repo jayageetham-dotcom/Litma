@@ -102,9 +102,9 @@ function PrintView() {
           <ArrowLeft size={18} />
         </button>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold">{state?.title ?? "…"}</div>
+          <div className="truncate font-semibold">{state?.title ?? (journals ? t("journals.title") : error ? "" : "…")}</div>
           <div className="text-xs text-muted">
-            {pages === null ? "Laying out pages…" : `${pages + (hasCover ? 1 : 0) + (hasBack ? 1 : 0)} pages · ${state?.spec.w === 210 ? "A4" : `${state?.spec.w}×${state?.spec.h} mm`}`}
+            {error ? error : pages === null ? "Laying out pages…" : `${pages + (hasCover ? 1 : 0) + (hasBack ? 1 : 0)} pages · ${state?.spec.w === 210 ? "A4" : `${state?.spec.w}×${state?.spec.h} mm`}`}
           </div>
         </div>
         <label className="flex items-center gap-2 text-xs text-muted">

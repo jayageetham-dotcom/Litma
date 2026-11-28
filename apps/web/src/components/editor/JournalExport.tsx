@@ -176,12 +176,12 @@ export function JournalExport({ current, onClose, beforeExport }: { current?: Li
       </div>
     );
 
-  const field = (label: string, value: string, set: (v: string) => void, min?: string, max?: string) => (
+  const field = (label: string, value: string, set: (v: string) => void) => (
     <label className={narrow ? "flex items-center gap-3" : "block"}>
       <span className={`text-sm text-muted ${narrow ? "w-12 shrink-0" : "mb-1.5 block"}`}>{label}</span>
       <span className="relative block flex-1">
         {!phone && <CalendarDays size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />}
-        <input type="date" className={`field w-full ${phone ? "!text-base" : "!pl-9"}`} value={value} min={min} max={max} onChange={(e) => set(e.target.value)} />
+        <input type="date" className={`field w-full ${phone ? "!text-base" : "!pl-9"}`} value={value} onChange={(e) => set(e.target.value)} />
       </span>
     </label>
   );
@@ -217,8 +217,9 @@ export function JournalExport({ current, onClose, beforeExport }: { current?: Li
           {/* phones: the hint gets its own line, so the heading never wraps beside it */}
           {!current && phone && <p className="mt-1 text-sm text-muted">{t("journals.exportDialog.allHint")}</p>}
           <div className={`mt-3 grid gap-3 ${narrow ? "" : "grid-cols-2"}`}>
-            {field(t("journals.exportDialog.from"), from, setFrom, undefined, to || undefined)}
-            {field(t("journals.exportDialog.to"), to, setTo, from || undefined)}
+            {/* From after To is fine: the two dates are swapped (startedBetween), as on the phone */}
+            {field(t("journals.exportDialog.from"), from, setFrom)}
+            {field(t("journals.exportDialog.to"), to, setTo)}
           </div>
           {/* fixed height, so nothing jumps when the count changes */}
           <p className={`mt-2 min-h-10 text-sm md:min-h-5 ${none ? "font-semibold text-danger" : "text-muted"}`} aria-live="polite">

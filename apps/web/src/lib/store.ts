@@ -11,7 +11,7 @@ import type { JSONContent } from "@tiptap/core";
 import { getSupabase } from "./supabase/client";
 import { track } from "./analytics";
 import { templateFor } from "./templates";
-import { defaultTitle, isDefaultTitle, isUntitledJournal, journalTitle, newSettings, withAuthor } from "@litma/shared/forms";
+import { defaultTitle, isDefaultTitle, isUntitledJournal, journalPreview, journalTitle, newSettings, withAuthor } from "@litma/shared/forms";
 import type { Book, DocKind, DocVersion, LitmaDoc, Profile, Suggestion, WordBookmark } from "./types";
 import type { StoryItem, StoryKind } from "./story";
 import { textToNodes } from "@litma/shared/serialize";
@@ -132,7 +132,7 @@ const listed = (d: KeptDoc): LitmaDoc => {
   void _p;
   void _s;
   void _c;
-  return { ...rest, content: { type: "doc" }, excerpt: excerptOf(d), lines: linesOf(d) } as LitmaDoc;
+  return { ...rest, content: { type: "doc" }, excerpt: excerptOf(d), lines: linesOf(d), text: d.kind === "diary" ? plainOf(d) : undefined } as LitmaDoc;
 };
 const fullDoc = (d: KeptDoc): LitmaDoc => {
   const { plain_text: _p, _server_at: _s, _content_at: _c, ...rest } = d;
@@ -197,7 +197,7 @@ export const store = {
     if (!sb)
       return lsGet<LitmaDoc[]>(LS_DOCS, [])
         .filter((d) => !!d.archived === trash)
-        .map((d) => ({ ...d, excerpt: plainText(d.content).replace(/\s+/g, " ").trim().slice(0, 220), lines: linesOf(d) }))
+        .map((d) => ({ ...d, excerpt: plainText(d.content).replace(/\s+/g, " ").trim().slice(0, 220), lines: linesOf(d), text: d.kind === "diary" ? plainText(d.content) : undefined }))
         .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     return cloudRead(
       async () => {
@@ -333,7 +333,9 @@ export const store = {
     const cutoff = Date.now() - olderThanMinutes * 60_000;
     const docs = await this.listDocs();
     // only works still under the name they were given (the keep rule, `keepOnClose`); text clears the flag when saved
-    const unnamed = (d: LitmaDoc) => (d.kind === "diary" ? isUntitledJournal(d.title, d.created_at) : isDefaultTitle(d.title, d.kind));
+    // a journal also needs nothing written: its lines hold no more than date lines (shared `journalPreview`)
+    const unnamed = (d: LitmaDoc) =>
+      d.kind === "diary" ? isUntitledJournal(d.title, d.created_at) && journalPreview(d.title, d.created_at, d.lines ?? []).heading === null : isDefaultTitle(d.title, d.kind);
     const stale = docs.filter((d) => d.settings?.pristine && unnamed(d) && new Date(d.updated_at).getTime() < cutoff);
     for (const d of stale) await this.deleteDoc(d.id);
     return stale.length;

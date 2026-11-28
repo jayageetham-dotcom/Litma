@@ -320,8 +320,8 @@ class _EditorState extends ConsumerState<_Editor> {
     final writing = keyboard && s.focused != null;
     s.styler = (m, b) => markStyle(m, b, dark: context.isDark, t: c);
     final journal = s.kind == DocKind.diary;
-    // journals: ‹ › beside the title, so the bar keeps fewer buttons (Find and Read move to ⋮, and
-    // below 360 px the tools too) and the title keeps room
+    // journals: ‹ › take two places in the bar, so it keeps fewer buttons (Find and Read move to ⋮,
+    // and below 360 px the tools too) and the title keeps room
     final narrow = MediaQuery.sizeOf(context).width < 360;
     final titleBlock = InkWell(
       borderRadius: BorderRadius.circular(8),
@@ -352,14 +352,15 @@ class _EditorState extends ConsumerState<_Editor> {
           backgroundColor: MediaQuery.sizeOf(context).width >= 760 ? c.canvas : c.paper,
           titleSpacing: 0,
           leadingWidth: journal ? 48 : null,
-          title: journal
-              ? Row(mainAxisSize: MainAxisSize.min, children: [
-                  JournalArrow(prev: true, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
-                  Flexible(child: titleBlock),
-                  JournalArrow(prev: false, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
-                ])
-              : titleBlock,
+          // journals: ← stays alone at the left (back to the desk); ‹ › sit together as a pair right of
+          // the title, so they never read as a second back button (owner, 29 Nov)
+          title: titleBlock,
           actions: [
+            if (journal)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                JournalArrow(prev: true, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
+                JournalArrow(prev: false, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
+              ]),
             // the writing timer's time left; opens Goal and timer
             ListenableBuilder(
               listenable: WritingTimer.instance,

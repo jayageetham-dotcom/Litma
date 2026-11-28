@@ -7,6 +7,17 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-11-29: Journal arrows, phone desk toolbar, iOS signing
+
+- Journal title bar (owner: "why two back buttons?"): ← back to desk stays alone at the left; ‹ › are a pair right after the title (web `Workspace.tsx`, phone `editor_screen.dart`), labels "Earlier journal" / "Later journal" (ml next പിന്നീടുള്ള ജേണൽ), help updated. Website desk on phones: tabs in one segmented track, search shares a row with the sort or Export, a closed tooltip no longer widens the page (owner's screenshot). Branch `journal-arrows`, verifier MERGE.
+- iOS release signing (Release #44's iOS job hit Apple's certificate limit): `mobile-release.yml` signs with the Apple Distribution .p12 (`MAS_CSC_LINK`) in a temporary keychain and the new secret `IOS_PROVISION_PROFILE_BASE64` via a Runner-only xcconfig; without the secret it keeps the old automatic path with a warning. Branch `ios-signing`, verifier MERGE (read-only review, not run on a Mac yet).
+- Owner, before the next Release: revoke old Apple Development certificates (keep Apple Distribution, Mac Installer Distribution, Developer ID Application); add `IOS_PROVISION_PROFILE_BASE64` (setup guide 10.2 step 4). Then Release: watch the iOS log for "Created certificate" / "maximum number".
+
+## 2026-11-28 (evening): Release #44 and a help fix
+
+- Website after the Journals merge checked live (build `0.7.34+ff68af7`, guide `/help/journals/`). Fixed `04-writing-types.md`: "Export your journals" was a `###` heading showing its raw `{#export-journals}`; it is now its own guide (`/help/export-journals/`, the links from the sharing and export guides open it). Pushed to main as `7a58ede`.
+- Release #44 started by the lead from the owner's signed-in GitHub in the Claude app's browser (owner's go-ahead, 28 Nov): patch → v0.7.35, no notes, desktop + desktop stores + phone. Not checked here: the live site signed in (the built-in browser has no Litma sign-in), a real phone, Word itself.
+
 ## 2026-11-28: Journals (branch `journals`)
 
 - Owner's plan: a Journals tab on the desk, ‹ › between journals, Export of one or all journals, no share link. Shared contract in `packages/shared/src/forms.ts` (fixed Malayalam month/weekday tables; `todayLine` no longer uses ICU, so web and phone write the same dateline; `journalDay`, `shortDate`, `monthLine`, `journalTitle`, `sameDay`, `isUntitledJournal`, `isDateLine`, `journalPreview`; `keepOnClose` takes `createdAt`). Cases: `scripts/journal-lab/journal-check.ts` (run in two time zones).

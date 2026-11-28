@@ -24,7 +24,7 @@ export function Tooltip({ label, children, className = "", align = "start" }: { 
       <span
         role="tooltip"
         id={id}
-        className={`pointer-events-none absolute top-full z-40 mt-2 w-max max-w-[16rem] rounded-lg bg-primary px-3 py-2 text-left text-xs font-normal leading-snug text-primary-ink shadow-[var(--pop-shadow)] transition duration-150 ${align === "center" ? "left-1/2 -translate-x-1/2" : "left-0"} ${open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0"}`}
+        className={`pointer-events-none absolute top-full z-40 mt-2 w-max max-w-[min(16rem,calc(100vw-6rem))] rounded-lg bg-primary px-3 py-2 text-left text-xs font-normal leading-snug text-primary-ink shadow-[var(--pop-shadow)] transition duration-150 ${align === "center" ? "left-1/2 -translate-x-1/2" : "left-0"} ${open ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0 max-sm:hidden"}`}
       >
         {label}
       </span>

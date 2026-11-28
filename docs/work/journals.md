@@ -182,6 +182,27 @@ Where: web a new `components/editor/JournalExport.tsx` (dialog on tablet and up,
 - Answers: → web-dev Q1 (default): This journal, see 1. → web-dev Q2 (trash under the card): fine, with 44 px, see 8. → flutter-dev Q (.doc): replaced by the owner's .docx decision; the switch should say "Word (.docx)" like the web.
 - Re-check after fixes: the same script for web, and the next screens run for the phone.
 
+### Re-check (designer, 28 Nov, web `7f8c95e`, phone screens run 46130573038 = `2675d1b`)
+- Web: own local-mode build of `git archive 7f8c95e` (served on :4180), `/tmp/pw/review.mjs` at 320/375/390/1440 × light/dark × en/ml (16 runs, 0 page errors, no page overflow, no clipped text on the desk), plus `/tmp/pw/review2.mjs` for an **untitled** journal's export (This journal hint) and the working state (CPU throttled; the bar is caught in the DOM and the dialog re-shown from that snapshot, because the file is made faster than a screenshot lands). Phone: `ci/phone-screens` 052a50f, copies in `/home/claude/mockups/review/phone-app-2675d1b/`.
+- Contact sheets: `/home/claude/mockups/review/sheet-review-recheck-web-phone.png`, `sheet-review-recheck-desktop.png`, `sheet-review-recheck-phone-app.png`.
+1. **Re-checked OK.** Web opens on This journal from a journal at every size and language (`export-editor-*`); from the desk only All journals. Phone `export-journal-this-320-dark` same.
+2. **Re-checked OK.** Dark chosen segment (#202027) stands clear of the track (`export-editor-320-dark-ml.png`, Which and Format switchers).
+3. **Re-checked OK.** Web track is `bg-dialog-well`, visible on the dark dialog (`export-working-1440-dark-en.png`, "Making your file… 4 of 6", 0→100 % seen in the DOM). Phone: code uses `c.dialogWell`; no working picture from CI, not seen in a picture. See new finding 14 for where the bar sits on phones.
+4. **Re-checked OK.** › at x 678 for middle, first and latest at 1440 (en and ml); ‹ at 54; long title ends in an ellipsis (`sheet-review-recheck-desktop.png` top row).
+5. **Re-checked OK.** Hint on its own line under "Started between" on web phones (`export-desk-390-dark-en.png`, `export-none-320-light-ml.png`) and in the phone app (`export-journal-320-dark`, `export-journal-none-390-light`), no ellipsis; desktop keeps it beside.
+6. **Re-checked OK.** `exportJump` 0 at every size (web); the none line takes the reserved two lines without moving Format. Phone `export-journal-none-390-light`: the line has its 40 px, nothing below moves.
+7. **Re-checked OK.** Untitled journal: hint is `2026 നവംബർ 28, ശനിയാഴ്ച` only (web 320/390/1440, en and ml; phone `export-journal-this-320-dark`); named keeps `26 നവം · title`.
+8. **Re-checked OK.** Card trash button 44 × 44 at 320/375/390; desktop keeps the 26 px hover button (pointer).
+9. **Re-checked OK.** Below 360: `26 നവം · ✎ 27 നവം` on web and phone (`editor-middle-320-dark-ml.png`, `editor-journal-320-dark`, `editor-journal-first-320-dark`); 375/390 keep the words (`5 സെപ്റ്റം · Edited 19 ഒക്ടോ`).
+10. **Re-checked OK.** No overflow stripes in any 320 Malayalam editor picture; the footer ends "30 വാക്കുകൾ · …" beside the Manglish chip.
+11. **Re-checked OK.** Named samples show their title in the title block (മഴ പെയ്ത വൈകുന്നേരം, ഓണക്കാലം); the untitled one keeps the ശീർഷകം prompt, as a real untitled journal does.
+12. **Re-checked OK.** Web phone Sheet close 44 × 44, editor Back 44 × 44 at 320/375/390 (desktop Back 34, close 38: pointer, fine).
+13. **Unchanged, accepted** (native date field, as specced).
+14. **New · should fix · web-dev + flutter-dev (phone app unverified).** Phones: while the file is being made, the progress bar and "ഫയൽ തയ്യാറാക്കുന്നു… 6-ൽ 4" sit at the end of the sheet's scrolling content, under Format and the Lock line, so at 320–390 they are out of view; the writer sees only the spinner in the button (`export-working-320-dark-ml.png`). Web `JournalExport.tsx`: on phones render the `busy` block inside the sticky footer, above `{button}` (`<div className="mb-3">` bar + text), and keep the `aria-live` region there; desktop stays as is. Flutter `journal_export.dart`: same, put the `LinearProgressIndicator` + working text in the sticky bottom area above the Export button. Please add a phone screenshot `export-journal-working-320-dark` so it can be checked.
+15. **New · should fix · flutter-dev.** `desk-journals-loading`: each card skeleton is one flat shimmering slab; the calendar block, title and text bones don't show. Cause: `JournalsSkeleton` wraps the whole card `Container` (with `c.surface` fill) in `Shimmer`, whose `ShaderMask(BlendMode.srcATop)` paints every opaque pixel, including the card surface. Fix in `lib/features/desk/journals_view.dart`: keep the card `Container` outside and put `Shimmer` around its inner `Column` of bones only (and a separate `Shimmer` around the month bar). The Works `SkeletonCard` in `lib/widgets/common.dart` has the same structure (older, same fix, same look) so fix it at the same time.
+16. **New · nice · web-dev.** Web phone switcher at 320: "എല്ലാ ജേണലുകളും" wraps to two lines inside its 44 px segment (`export-editor-320-dark-ml.png`); the phone app went to 13 px below 360 and stays on one line. In `JournalExport.tsx` `choice()` add `max-[359px]:text-[13px]` beside `text-[15px]`.
+- Verdict: 1–13 done. 14 and 15 should be fixed before the verifier; 16 can ride along.
+
 ## Tests (tester)
 
 ## Verification (verifier)

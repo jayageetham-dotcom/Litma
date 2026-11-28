@@ -427,7 +427,9 @@ class _SaveLine extends StatelessWidget {
       builder: (context, st, _) {
         final narrow = MediaQuery.sizeOf(context).width < 400;
         final (String text, Widget? icon, Color color) = session.pristine && session.doc.pristine
-            ? (context.t('app.editor.empty'), null, c.muted)
+            // narrow phones: the short form, so the line isn't cut (audit P10); until the string exists
+            // the full one is used
+            ? (narrow && context.t('app.editor.emptyShort') != 'app.editor.emptyShort' ? context.t('app.editor.emptyShort') : context.t('app.editor.empty'), null, c.muted)
             : switch (st) {
                 SaveStatus.saving => (context.t('app.editor.saving'), SizedBox.square(dimension: 9, child: CircularProgressIndicator(strokeWidth: 1.6, color: c.muted)), c.muted),
                 SaveStatus.dirty => (context.t('app.editor.dirty'), Icon(LucideIcons.pen, size: 11, color: c.muted), c.muted),
@@ -719,7 +721,8 @@ class _Footer extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Text(
-            '${context.t('common.words', {'count': w})}${w > 0 ? '  ·  ${context.t('app.editor.minRead', {'n': readingMinutes(w)})}' : ''}',
+            // below 360 px only the words (audit P08: the reading time was cut to "…")
+            '${context.t('common.words', {'count': w})}${w > 0 && MediaQuery.sizeOf(context).width >= 360 ? '  ·  ${context.t('app.editor.minRead', {'n': readingMinutes(w)})}' : ''}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(color: c.muted),

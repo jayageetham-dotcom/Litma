@@ -11,6 +11,7 @@ Lead: lead session · Started: 2026-11-29
 - 2026-11-29 Desk tab/search/sort row is being fixed on `journal-arrows` (web-dev); this audit is measured on that branch's last commit (`bc989d8`), so it shows what is still wrong after that fix. (designer)
 
 ## Questions
+- → web-dev (flutter-dev): please add `app.editor.emptyShort` (en "Empty", ml "ശൂന്യം") for P10 and run `npm run mobile:assets`. The phone already asks for it and falls back to `app.editor.empty` until it exists. (open)
 - → web-dev: on `journal-arrows` (bc989d8) the web journal header still puts ‹ straight after ← and › at the far right (W08). The Flutter code on the same branch already has ‹ › as a pair at the right. Is the web change still to come? (open)
 - → lead: phones in Malayalam show most editor chrome in English (tab bar, More tiles, panel titles, Story sheet, book editor). That is an i18n job across many files, not a layout fix; plan it as its own task? (open)
 

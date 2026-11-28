@@ -372,6 +372,28 @@ void main() {
         await settle(t);
       });
     });
+    testWidgets('journal export, working 320-dark', (t) async {
+      final s = await t.runAsync(() => services(locale: 'ml')) as Services;
+      final list = await t.runAsync(() => s.store.listDocs()) ?? const [];
+      final sheet = Scaffold(
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: Builder(
+            builder: (context) => Material(
+              color: Theme.of(context).colorScheme.surface,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 640),
+                child: JournalExportSheet(journals: list, working: (4, 6)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await shoot(t, 'export-journal-working-320-dark', app(s, home: sheet), size: const Size(320, 844), brightness: Brightness.dark, then: (t) async {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await settle(t);
+      });
+    });
     testWidgets('journals loading', (t) async {
       final s = await t.runAsync(() => services()) as Services;
       await shoot(t, 'desk-journals-loading', app(s, home: const Scaffold(body: SafeArea(child: SingleChildScrollView(padding: EdgeInsets.all(16), child: JournalsSkeleton())))));

@@ -55,7 +55,11 @@ bool hasWriting(Json? content, DocKind kind) {
   for (final b in (content?['content'] as List? ?? const [])) {
     final t = _textOf(b).trim();
     if (t.isEmpty) continue;
-    if (b is Map && b['type'] == 'styledBlock' && _autoFilled.contains((b['attrs'] as Map?)?['variant'])) continue;
+    if (b is Map && b['type'] == 'styledBlock' && _autoFilled.contains((b['attrs'] as Map?)?['variant'])) {
+      // a date line counts as writing once it holds more than a date the apps wrote (", കോഴിക്കോട്")
+      if ((b['attrs'] as Map?)?['variant'] == 'dateline' && !isWrittenDate(t)) return true;
+      continue;
+    }
     if (!starter.contains(t)) return true;
   }
   return false;
@@ -318,10 +322,14 @@ List<String> menuVariants(DocKind kind) => switch (kind) {
     };
 
 /// A line the apps wrote as a date heading ("2026 നവംബർ 28, ശനിയാഴ്ച", older ICU forms too). Same as `isDateLine`.
-bool isDateLine(String line) {
-  final t = _plainTitle(line);
-  return t.length <= 40 && RegExp(r'\d{4}').hasMatch(t) && _months.any(t.contains);
-}
+bool isDateLine(String line) => isWrittenDate(line) || _shortDateLine.hasMatch(_plainTitle(line));
+
+/// "2026 നവംബർ 28, ശനിയാഴ്ച" (`todayLine`) or the old ICU form "2026, നവംബർ 3, ചൊവ്വാഴ്‌ച" (joiners
+/// ignored), and nothing else on the line: a date the apps wrote (`isWrittenDate`).
+bool isWrittenDate(String line) => _dateLine.hasMatch(_plainTitle(line));
+
+final _dateLine = RegExp('^\\d{4},? (${_months.join('|')}) \\d{1,2}, (${_weekdays.join('|')})\$');
+final _shortDateLine = RegExp('^\\d{1,2} (${_shortMonths.join('|')})( \\d{4})?\$');
 
 /// What a journal card shows (`journalPreview`). [lines]: the journal's lines of text in order (title
 /// block and datelines included). A named journal shows its title; an untitled one its first line of

@@ -7,7 +7,7 @@ import 'package:litma/editor/docx.dart';
 
 // Tester's edge cases for the journal helpers, the same inputs as scripts/journal-lab/journal-edge.ts
 // (web), so the phone and the web give the same answers. Cases marked `skip:` are open findings in
-// docs/work/journals.md (Tests): the web gives the same wrong answer today; unskip them with the fix.
+// docs/work/journals.md (Tests); findings 1, 2 and 6 are fixed and their tests run (flutter-dev).
 
 Json _sb(String variant, [String? text]) => {
       'type': 'styledBlock',
@@ -117,7 +117,7 @@ void main() {
       journalPreview('', day.toUtc(), ['2025 ജനുവരിയിൽ ഞാൻ ജോലി തുടങ്ങി.', 'ഇന്ന് ഒരു വർഷം.']),
       (heading: '2025 ജനുവരിയിൽ ഞാൻ ജോലി തുടങ്ങി.', body: 'ഇന്ന് ഒരു വർഷം.'),
     );
-  }, skip: 'open finding (tester, journals.md): isDateLine takes any short line with a year and a month name');
+  });
 
   test('keep rule: empty, whitespace, nested text, datelines', () {
     final c = day.toUtc();
@@ -169,7 +169,7 @@ void main() {
     expect(keep(_doc([_sb('title'), _sb('dateline', '${todayLine(day)} ഇന്ന് നല്ല മഴയായിരുന്നു')])), isTrue);
     expect(keep(_doc([_sb('title'), _sb('dateline', 'അച്ഛൻ പാടത്ത് പോയി')])), isTrue);
     expect(keep(_doc([_sb('title'), _sb('dateline', '${todayLine(day)}, കോഴിക്കോട്')])), isTrue, reason: 'a place added to the date');
-  }, skip: 'open finding (tester, journals.md): hasWriting skips every dateline block, so these are discarded on close');
+  });
 
   test('Word: control characters a paste can bring never reach document.xml', () {
     final xml = _documentXml(workDocx(
@@ -180,5 +180,5 @@ void main() {
     ));
     expect(xml, contains('ഒന്ന്'));
     expect(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]').hasMatch(xml), isFalse, reason: 'Word refuses a file with these');
-  }, skip: 'open finding (tester, journals.md): _x in lib/editor/docx.dart escapes & < > " only');
+  });
 }

@@ -192,10 +192,20 @@ class Store {
     // only works still under the name they were given (the keep rule, `keepOnClose`); text clears the flag when saved
     bool unnamed(LitmaDoc d) => d.kind == DocKind.diary ? isUntitledJournal(d.title, d.createdAt) : isDefaultTitle(d.title, d.kind);
     final stale = (await listDocs()).where((d) => d.pristine && unnamed(d) && d.updatedAt.isBefore(cutoff)).toList();
+    var n = 0;
     for (final d in stale) {
+      // the flag can be older than the text (words typed into a journal's date line before that
+      // counted): never delete a work whose text the keep rule would keep
+      final full = await getDoc(d.id).catchError((_) => null);
+      if (full == null) continue;
+      if (keepOnClose(title: full.title, kind: full.kind, content: full.content, createdAt: full.createdAt)) {
+        await updateDoc(d.id, {'settings': {...full.settings}..remove('pristine')}).catchError((_) => false);
+        continue;
+      }
       await deleteDoc(d.id);
+      n++;
     }
-    return stale.length;
+    return n;
   }
 
   // ── versions and stats ──

@@ -45,8 +45,8 @@ typedef JournalRow = ({String? month, LitmaDoc? doc});
 List<JournalRow> journalRows(Iterable<LitmaDoc> docs, {String query = ''}) {
   final list = journalOrder(docs).reversed.where((d) {
     if (query.trim().isEmpty) return true;
-    final f = journalFace(d);
-    return matchesSearch('${d.title} ${f.title} ${f.text}', query);
+    // the whole text, so a person or place deep in an entry is found too
+    return matchesSearch('${d.title} ${d.plainText ?? plainTextOf(d.content)}', query);
   });
   final rows = <JournalRow>[];
   String? month;

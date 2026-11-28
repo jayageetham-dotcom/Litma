@@ -43,7 +43,13 @@ Json _settings(DocKind kind, Json own) => {...settingsFor(kind), ...own};
 
 int _pt(num v) => (v * 2).round(); // half-points
 
-String _x(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+/// Text made safe for XML: characters XML 1.0 can't hold (control characters a paste can bring,
+/// U+FFFE/U+FFFF) are dropped, since Word refuses such a file; a pasted line or page break
+/// (U+000B, U+000C) becomes a space.
+String _x(String s) => s
+    .replaceAll(RegExp(r'[\x0B\x0C]'), ' ')
+    .replaceAll(RegExp(r'[\x00-\x08\x0E-\x1F\uFFFE\uFFFF]'), '')
+    .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 const _w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
 const _pageBreak = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';

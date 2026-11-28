@@ -127,7 +127,17 @@ function nearStart(wk: string, k: string): number {
 }
 
 /** Sound keys of the words of a text: Malayalam by sound, other words as typed. */
+/** Sound keys of recent texts: a search box asks about the same texts on every key (1,000 journals). */
+const keyCache = new Map<string, string[]>();
 function wordKeys(text: string): string[] {
+  const hit = keyCache.get(text);
+  if (hit) return hit;
+  if (keyCache.size > 3000) keyCache.clear();
+  const keys = wordKeysOf(text);
+  keyCache.set(text, keys);
+  return keys;
+}
+function wordKeysOf(text: string): string[] {
   const ml = (text.match(ML_WORD) ?? []).map(soundKey);
   const other = text.replace(ML_WORD, " ").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(soundKey);
   return [...ml, ...other];

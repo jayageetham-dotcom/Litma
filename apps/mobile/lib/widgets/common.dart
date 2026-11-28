@@ -24,12 +24,13 @@ class SkeletonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Shimmer(
-      base: c.subtle,
-      glow: c.surface,
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(LitmaRadius.lg), border: Border.all(color: c.line)),
+    // the card stays outside the shimmer (its shader paints every opaque pixel): only the bones shimmer
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(LitmaRadius.lg), border: Border.all(color: c.line)),
+      child: Shimmer(
+        base: c.subtle,
+        glow: c.surface,
         child: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

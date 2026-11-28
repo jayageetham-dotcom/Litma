@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:litma/app/app.dart';
 import 'package:litma/app/providers.dart';
 import 'package:litma/core/config.dart';
@@ -20,6 +21,8 @@ import 'package:litma/data/offline.dart';
 import 'package:litma/data/store.dart';
 import 'package:litma/editor/document.dart';
 import 'package:litma/editor/editor_screen.dart';
+import 'package:litma/editor/journal_export.dart' show JournalExportSheet;
+import 'package:litma/features/desk/journals_view.dart' show JournalsSkeleton;
 import 'package:litma/features/auth/auth_screen.dart';
 import 'package:litma/features/auth/welcome_screen.dart';
 import 'package:litma/features/desk/desk_screen.dart';
@@ -86,8 +89,8 @@ Future<void> loadFonts() async {
   if (icons.existsSync()) await (FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())))).load();
 }
 
-Future<Services> services({bool signedIn = true, bool withWorks = true, bool offline = false}) async {
-  SharedPreferences.setMockInitialValues({});
+Future<Services> services({bool signedIn = true, bool withWorks = true, bool offline = false, String? locale}) async {
+  SharedPreferences.setMockInitialValues({'litma:locale': ?locale});
   final prefs = await SharedPreferences.getInstance();
   final messages = <String, Map<String, dynamic>>{};
   for (final code in ['en', 'ml']) {
@@ -296,6 +299,111 @@ void main() {
         await t.ensureVisible(find.text('കഥാഘടന').first);
         await settle(t, 4);
         await t.tap(find.text('കഥാഘടന').first);
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await settle(t);
+      });
+    });
+    // Journals (designer review): the tab at 390 (English, light) and 320 (Malayalam, dark), a
+    // journal in the editor with ‹ ›, the latest journal (› disabled), the export sheet, the empty tab
+    for (final (width, b, locale) in [(390.0, Brightness.light, 'en'), (320.0, Brightness.dark, 'ml')]) {
+      final tag = '${width.toInt()}-${b.name}';
+      final journalsTab = locale == 'ml' ? 'ജേണലുകൾ' : 'Journals';
+      testWidgets('journals tab $tag', (t) async {
+        final s = await t.runAsync(() => services(locale: locale)) as Services;
+        await shoot(t, 'desk-journals-$tag', app(s, home: const DeskScreen()), size: Size(width, 844), brightness: b, then: (t) async {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+          await settle(t);
+          await t.tap(find.text(journalsTab).last);
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+          await settle(t);
+        });
+      });
+      for (final (id, name) in [('j-2', 'journal'), ('j-1', 'journal-latest'), ('w-diary', 'journal-first')]) {
+        testWidgets('editor $name $tag', (t) async {
+          final s = await t.runAsync(() => services(locale: locale)) as Services;
+          await shoot(t, 'editor-$name-$tag', app(s, home: EditorScreen(docId: id)), size: Size(width, 844), brightness: b, then: (t) async {
+            await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+            await settle(t);
+          });
+        });
+      }
+      testWidgets('journal export $tag', (t) async {
+        final s = await t.runAsync(() => services(locale: locale)) as Services;
+        await shoot(t, 'export-journal-$tag', app(s, home: const DeskScreen()), size: Size(width, 844), brightness: b, then: (t) async {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+          await settle(t);
+          await t.tap(find.text(journalsTab).last);
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+          await settle(t);
+          await t.tap(find.byIcon(LucideIcons.download).first);
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+          await settle(t);
+        });
+      });
+    }
+    testWidgets('journal export from a journal (This journal) 320-dark', (t) async {
+      final s = await t.runAsync(() => services(locale: 'ml')) as Services;
+      await shoot(t, 'export-journal-this-320-dark', app(s, home: const EditorScreen(docId: 'j-1')), size: const Size(320, 844), brightness: Brightness.dark, then: (t) async {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+        await settle(t);
+        await t.tap(find.byIcon(LucideIcons.ellipsisVertical));
+        await settle(t, 8);
+        await t.tap(find.text('എക്സ്പോർട്ട്').last);
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await settle(t);
+      });
+    });
+    testWidgets('journal export, none in range 390-light', (t) async {
+      final s = await t.runAsync(() => services()) as Services;
+      final list = await t.runAsync(() => s.store.listDocs()) ?? const [];
+      final sheet = Scaffold(
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: Builder(
+            builder: (context) => Material(
+              color: Theme.of(context).colorScheme.surface,
+              child: JournalExportSheet(journals: list, from: DateTime(2025, 1, 1), to: DateTime(2025, 1, 31)),
+            ),
+          ),
+        ),
+      );
+      await shoot(t, 'export-journal-none-390-light', app(s, home: sheet), then: (t) async {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await settle(t);
+      });
+    });
+    testWidgets('journal export, working 320-dark', (t) async {
+      final s = await t.runAsync(() => services(locale: 'ml')) as Services;
+      final list = await t.runAsync(() => s.store.listDocs()) ?? const [];
+      final sheet = Scaffold(
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: Builder(
+            builder: (context) => Material(
+              color: Theme.of(context).colorScheme.surface,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 640),
+                child: JournalExportSheet(journals: list, working: (4, 6)),
+              ),
+            ),
+          ),
+        ),
+      );
+      await shoot(t, 'export-journal-working-320-dark', app(s, home: sheet), size: const Size(320, 844), brightness: Brightness.dark, then: (t) async {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await settle(t);
+      });
+    });
+    testWidgets('journals loading', (t) async {
+      final s = await t.runAsync(() => services()) as Services;
+      await shoot(t, 'desk-journals-loading', app(s, home: const Scaffold(body: SafeArea(child: SingleChildScrollView(padding: EdgeInsets.all(16), child: JournalsSkeleton())))));
+    });
+    testWidgets('journals empty', (t) async {
+      final s = await t.runAsync(() => services(withWorks: false)) as Services;
+      await shoot(t, 'desk-journals-empty', app(s, home: const DeskScreen()), then: (t) async {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await settle(t);
+        await t.tap(find.text('Journals').last);
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
         await settle(t);
       });

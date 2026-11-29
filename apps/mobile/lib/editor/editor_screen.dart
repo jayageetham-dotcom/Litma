@@ -320,8 +320,8 @@ class _EditorState extends ConsumerState<_Editor> {
     final writing = keyboard && s.focused != null;
     s.styler = (m, b) => markStyle(m, b, dark: context.isDark, t: c);
     final journal = s.kind == DocKind.diary;
-    // journals: ‹ › beside the title, so the bar keeps fewer buttons (Find and Read move to ⋮, and
-    // below 360 px the tools too) and the title keeps room
+    // journals: ‹ › take two places in the bar, so it keeps fewer buttons (Find and Read move to ⋮,
+    // and below 360 px the tools too) and the title keeps room
     final narrow = MediaQuery.sizeOf(context).width < 360;
     final titleBlock = InkWell(
       borderRadius: BorderRadius.circular(8),
@@ -352,14 +352,15 @@ class _EditorState extends ConsumerState<_Editor> {
           backgroundColor: MediaQuery.sizeOf(context).width >= 760 ? c.canvas : c.paper,
           titleSpacing: 0,
           leadingWidth: journal ? 48 : null,
-          title: journal
-              ? Row(mainAxisSize: MainAxisSize.min, children: [
-                  JournalArrow(prev: true, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
-                  Flexible(child: titleBlock),
-                  JournalArrow(prev: false, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
-                ])
-              : titleBlock,
+          // journals: ← stays alone at the left (back to the desk); ‹ › sit together as a pair right of
+          // the title, so they never read as a second back button (owner, 29 Nov)
+          title: titleBlock,
           actions: [
+            if (journal)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                JournalArrow(prev: true, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
+                JournalArrow(prev: false, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
+              ]),
             // the writing timer's time left; opens Goal and timer
             ListenableBuilder(
               listenable: WritingTimer.instance,
@@ -426,7 +427,9 @@ class _SaveLine extends StatelessWidget {
       builder: (context, st, _) {
         final narrow = MediaQuery.sizeOf(context).width < 400;
         final (String text, Widget? icon, Color color) = session.pristine && session.doc.pristine
-            ? (context.t('app.editor.empty'), null, c.muted)
+            // narrow phones: the short form, so the line isn't cut (audit P10); until the string exists
+            // the full one is used
+            ? (narrow && context.t('app.editor.emptyShort') != 'app.editor.emptyShort' ? context.t('app.editor.emptyShort') : context.t('app.editor.empty'), null, c.muted)
             : switch (st) {
                 SaveStatus.saving => (context.t('app.editor.saving'), SizedBox.square(dimension: 9, child: CircularProgressIndicator(strokeWidth: 1.6, color: c.muted)), c.muted),
                 SaveStatus.dirty => (context.t('app.editor.dirty'), Icon(LucideIcons.pen, size: 11, color: c.muted), c.muted),
@@ -718,7 +721,8 @@ class _Footer extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Text(
-            '${context.t('common.words', {'count': w})}${w > 0 ? '  ·  ${context.t('app.editor.minRead', {'n': readingMinutes(w)})}' : ''}',
+            // below 360 px only the words (audit P08: the reading time was cut to "…")
+            '${context.t('common.words', {'count': w})}${w > 0 && MediaQuery.sizeOf(context).width >= 360 ? '  ·  ${context.t('app.editor.minRead', {'n': readingMinutes(w)})}' : ''}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(color: c.muted),

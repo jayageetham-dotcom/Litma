@@ -398,6 +398,48 @@ void main() {
       final s = await t.runAsync(() => services()) as Services;
       await shoot(t, 'desk-journals-loading', app(s, home: const Scaffold(body: SafeArea(child: SingleChildScrollView(padding: EdgeInsets.all(16), child: JournalsSkeleton())))));
     });
+    // phone audit (29 Nov): desk tabs with the bin icon (Trash chosen), a play's speaker column, 320/360 Malayalam
+    testWidgets('desk trash 320-dark ml', (t) async {
+      final s = await t.runAsync(() => services(locale: 'ml')) as Services;
+      await shoot(t, 'desk-trash-320-dark', app(s, home: const DeskScreen()), size: const Size(320, 844), brightness: Brightness.dark, then: (t) async {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await settle(t);
+        await t.tap(find.byIcon(LucideIcons.trash2).first);
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await settle(t);
+      });
+    });
+    testWidgets('editor drama 360 ml', (t) async {
+      final s = await t.runAsync(() => services(locale: 'ml')) as Services;
+      await shoot(t, 'editor-drama-360-ml', app(s, home: const EditorScreen(docId: 'w-drama')), size: const Size(360, 800), then: (t) async {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+        await settle(t);
+      });
+    });
+    testWidgets('settings 320 ml', (t) async {
+      final s = await t.runAsync(() => services(locale: 'ml')) as Services;
+      await shoot(t, 'settings-320-ml', app(s, home: const SettingsScreen()), size: const Size(320, 844));
+    });
+    testWidgets('type picker 320', (t) async {
+      final s = await t.runAsync(() => services()) as Services;
+      await shoot(t, 'type-picker-320', app(s, home: const _PickerHost()), size: const Size(320, 700), then: (t) async {
+        await t.tap(find.text('open'));
+        await settle(t, 25);
+      });
+    });
+    testWidgets('desk offline 320 ml', (t) async {
+      final s = await t.runAsync(() async {
+        final s = await services(locale: 'ml');
+        await s.store.listDocs(); // keep the copy on the phone
+        (s.offline.backend as FakeBackend).online = false;
+        await s.store.updateDoc('w-novel', {'title': 'പുഴ പറഞ്ഞ കഥ'});
+        return s;
+      }) as Services;
+      await shoot(t, 'desk-offline-320-ml', app(s, home: const DeskScreen()), size: const Size(320, 844), then: (t) async {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+        await settle(t);
+      });
+    });
     testWidgets('journals empty', (t) async {
       final s = await t.runAsync(() => services(withWorks: false)) as Services;
       await shoot(t, 'desk-journals-empty', app(s, home: const DeskScreen()), then: (t) async {

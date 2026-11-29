@@ -291,8 +291,8 @@ function Desk() {
         {error && <p className="mt-6 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
         <div className="mt-10 flex flex-wrap items-center gap-3 border-b border-line pb-4 sm:mt-14">
-          {/* phones: the tabs keep their own width and the row scrolls sideways (Malayalam doesn't fit four) */}
-          <div ref={tabsRef} className="scrollbar-none -mx-4 flex max-w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 text-sm max-[359px]:text-[13px] sm:mx-0 sm:max-w-full sm:px-0" role="tablist">
+          {/* phones: the tabs fill their own row and scroll sideways (Malayalam doesn't fit four); search and sort share the row under them */}
+          <div ref={tabsRef} className="scrollbar-none -mx-4 flex w-[calc(100%+2rem)] max-w-[calc(100%+2rem)] gap-1 sm:w-auto overflow-x-auto px-4 text-sm max-[359px]:text-[13px] sm:mx-0 sm:max-w-full sm:px-0" role="tablist">
             {(
               [
                 ["works", t("desk.tabs.works")],
@@ -309,25 +309,25 @@ function Desk() {
           {view === "journals" && docs && docs.length > 0 && (
             <>
               {docs.length > 3 && (
-                <label className="relative order-last w-full sm:order-none sm:ml-auto sm:w-auto">
+                <label className="relative min-w-0 flex-1 sm:ml-auto sm:flex-none">
                   <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                  <input className="field !py-1.5 !pl-9 sm:!w-56" placeholder={t("journals.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("journals.search")} data-private />
+                  <input className="field !py-1.5 !pl-9 max-sm:min-h-10 sm:!w-56" placeholder={t("journals.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("journals.search")} data-private />
                 </label>
               )}
-              <button className="btn btn-outline ml-auto min-h-11 md:!hidden" onClick={() => setExporting(true)}>
+              <button className="btn btn-outline ml-auto shrink-0 min-h-10 md:!hidden" onClick={() => setExporting(true)}>
                 <Download size={16} /> {t("journals.export")}
               </button>
             </>
           )}
           {view !== "books" && view !== "journals" && docs && docs.length > 0 && (
             <>
-              <label className="relative order-last w-full sm:order-none sm:ml-auto sm:w-auto">
+              <label className="relative min-w-0 flex-1 sm:ml-auto sm:flex-none">
                 <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input className="field !py-1.5 !pl-9 sm:!w-56" placeholder={t("desk.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("desk.search")} />
+                <input className="field !py-1.5 !pl-9 max-sm:min-h-10 sm:!w-56" placeholder={t("desk.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("desk.search")} />
               </label>
               <Select
                 size="sm"
-                className="ml-auto min-w-36 sm:ml-0"
+                className="min-w-36 max-sm:!h-10"
                 aria-label={t("desk.sort.label")}
                 value={sort}
                 onChange={(v) => setSort(v as typeof sort)}

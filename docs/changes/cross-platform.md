@@ -7,6 +7,10 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+
+## 29 Nov 2026
+- Web: desk tabs, search and sort laid out right on phones again (see web.md). Website only; desktop windows are wide enough that they never showed it. Phone app has its own desk.
+
 ## 2026-11-28: Journals (branch `journals`)
 
 - Owner's plan: a Journals tab on the desk, ‹ › between journals, Export of one or all journals, no share link. Shared contract in `packages/shared/src/forms.ts` (fixed Malayalam month/weekday tables; `todayLine` no longer uses ICU, so web and phone write the same dateline; `journalDay`, `shortDate`, `monthLine`, `journalTitle`, `sameDay`, `isUntitledJournal`, `isDateLine`, `journalPreview`; `keepOnClose` takes `createdAt`). Cases: `scripts/journal-lab/journal-check.ts` (run in two time zones).

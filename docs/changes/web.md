@@ -3,6 +3,10 @@
 The website, and the shared code the desktop app bundles. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+
+## 29 Nov 2026: desk tabs, search and sort on phones
+- `apps/web/src/app/desk/page.tsx`: since the Journals tab, the four tabs fill a phone's row, so the sort menu fell onto a line of its own, alone on the right (owner's screenshot, 0.7.35). Phones now give the tabs their own row and put search and sort (or search and Export in Journals) side by side under it; 640 px and up unchanged. Checked by Playwright at 360, 390, 800 and 1280 px. A sweep of 13 other pages at 360 and 390 px found nothing running off screen.
+
 ## Open items
 
 - The 2026-11-07 Manglish "finish on leaving the word" rule passes in Chromium with iPhone 13 and

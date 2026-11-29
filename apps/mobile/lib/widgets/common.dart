@@ -123,7 +123,7 @@ class _OfflinePillState extends ConsumerState<OfflinePill> {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           icon,
           const SizedBox(width: 8),
-          Flexible(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium)),
+          Flexible(child: Text(text, maxLines: widget.inline ? 3 : 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium)),
         ]),
       ),
     );

@@ -189,7 +189,7 @@ function BookEditor() {
               >
                 <GripVertical size={14} className="shrink-0 cursor-grab text-muted" aria-hidden />
                 <button
-                  className="min-w-0 flex-1 text-left"
+                  className="min-w-0 flex-1 text-left max-md:min-h-11"
                   onClick={() => {
                     setSel(it.id);
                     if (phone) setPane("item");

@@ -785,7 +785,9 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
             ? phone
               ? t("app.editor.savedShort")
               : t("app.editor.saved")
-            : t("app.editor.savedBrowser");
+            : phone
+              ? t("app.editor.savedShort")
+              : t("app.editor.savedBrowser");
 
   const panelBody = (id: PanelId) =>
     editor && (
@@ -999,7 +1001,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
 
           <TimerChip onOpen={() => openPanel("goals")} />
           {phone ? (
-            journal && tiny ? null : <button className={`btn btn-ghost !p-2 ${panel === "ai" ? "text-accent" : ""}`} onClick={() => openPanel(panel === "ai" ? null : "ai")} aria-label={t("app.panels.ai")}>
+            journal && tiny ? null : <button className={`btn btn-ghost size-11 shrink-0 justify-center !p-0 ${panel === "ai" ? "text-accent" : ""}`} onClick={() => openPanel(panel === "ai" ? null : "ai")} aria-label={t("app.panels.ai")}>
               <Sparkles size={20} />
             </button>
           ) : (

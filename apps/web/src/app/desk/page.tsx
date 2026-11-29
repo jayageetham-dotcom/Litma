@@ -265,7 +265,7 @@ function Desk() {
               docs &&
               docs.length > 0 && (
                 <button
-                  className="btn btn-outline hover:!border-danger hover:!text-danger"
+                  className="btn btn-outline hover:!border-danger hover:!text-danger max-md:min-h-11"
                   onClick={async () => {
                     if (
                       !(await ask({

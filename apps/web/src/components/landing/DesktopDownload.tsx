@@ -261,7 +261,7 @@ export function DownloadNavLink({ className = "" }: { className?: string }) {
   const inApp = useInDesktopApp();
   if (inApp) return null;
   return (
-    <Link href="/download/" className={`btn btn-ghost !px-2.5 text-sm ${className}`} title={t("download.navTitle")}>
+    <Link href="/download/" className={`btn btn-ghost !px-2.5 text-sm max-md:size-11 max-md:justify-center ${className}`} title={t("download.navTitle")} aria-label={t("download.navTitle")}>
       <Download size={17} aria-hidden /> <span className="hidden md:inline">{t("download.nav")}</span>
     </Link>
   );

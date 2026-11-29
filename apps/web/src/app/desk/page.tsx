@@ -3,7 +3,8 @@ import { matchesSearch, searchRank } from "@litma/shared/search";
 import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { BookPlus, Copy, Download, FileUp, Pin, PinOff, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { ArrowDownUp, BookPlus, Copy, Download, FileUp, Library, PenLine, Pin, PinOff, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { useScreen } from "@/lib/useLayout";
 import { CoverFront, presetPatch } from "@/components/book/Cover";
 import { DEFAULT_STRUCTURE } from "@/lib/book-structure";
 import { AppHeader } from "@/components/AppHeader";
@@ -58,6 +59,7 @@ function Desk() {
   const [pinned, setPinned] = usePinned();
   const today = writing.goals ? { words: writing.today, streak: writing.streak.current } : null;
   const fileRef = useRef<HTMLInputElement>(null);
+  const phone = useScreen() === "phone";
   const [confirmDialog, ask] = useConfirm();
 
   const load = useCallback(async () => {
@@ -166,7 +168,7 @@ function Desk() {
   return (
     <div className="min-h-dvh">
       <AppHeader />
-      <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-5 md:pb-20">
+      <main className="mx-auto max-w-6xl px-4 pb-28 sm:px-5 md:pb-20">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-6 pt-8 sm:pt-12">
           <div>
             <h1
@@ -252,7 +254,7 @@ function Desk() {
                     }
                   }}
                 />
-                <button className="btn btn-outline" onClick={() => fileRef.current?.click()} title={t("desk.importTitle")}>
+                <button className="btn btn-outline max-md:!hidden" onClick={() => fileRef.current?.click()} title={t("desk.importTitle")}>
                   <FileUp size={16} /> {t("desk.import")}
                 </button>
                 <button className="btn btn-primary !px-4 !py-2.5 max-md:!hidden" onClick={() => setChoosing(true)}>
@@ -291,8 +293,8 @@ function Desk() {
         {error && <p className="mt-6 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
         <div className="mt-10 flex flex-wrap items-center gap-3 border-b border-line pb-4 sm:mt-14">
-          {/* phones: the tabs keep their own width and the row scrolls sideways (Malayalam doesn't fit four) */}
-          <div ref={tabsRef} className="scrollbar-none flex w-full gap-1 overflow-x-auto rounded-full bg-subtle p-1 text-sm max-[359px]:text-[13px] sm:w-auto sm:bg-transparent sm:p-0" role="tablist">
+          {/* phones: three text tabs share the row and Trash is a 44 px bin icon, so nothing scrolls or is cut (owner, 29 Nov) */}
+          <div ref={tabsRef} className="grid w-full grid-cols-[1fr_1fr_1fr_auto] gap-1 rounded-full bg-subtle p-1 text-sm max-[359px]:text-[13px] sm:flex sm:w-auto sm:bg-transparent sm:p-0" role="tablist">
             {(
               [
                 ["works", t("desk.tabs.works")],
@@ -301,8 +303,23 @@ function Desk() {
                 ["trash", t("desk.tabs.trash")],
               ] as const
             ).map(([v, l]) => (
-              <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`flex-1 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 sm:flex-none sm:px-3.5 max-md:min-h-11 ${view === v ? "bg-primary font-semibold text-primary-ink" : "text-muted hover:bg-subtle hover:text-ink"}`}>
-                {l}
+              <button
+                key={v}
+                role="tab"
+                aria-selected={view === v}
+                aria-label={v === "trash" ? l : undefined}
+                title={v === "trash" ? l : undefined}
+                onClick={() => setView(v)}
+                className={`min-w-0 whitespace-nowrap rounded-full py-1.5 max-md:min-h-11 sm:px-3.5 ${v === "trash" ? "grid place-items-center max-sm:size-11 max-sm:px-0" : "px-1.5 min-[360px]:px-2"} ${view === v ? "bg-primary font-semibold text-primary-ink" : "text-muted hover:bg-subtle hover:text-ink"}`}
+              >
+                {v === "trash" ? (
+                  <>
+                    <Trash2 size={18} aria-hidden className="sm:hidden" />
+                    <span className="max-sm:hidden">{l}</span>
+                  </>
+                ) : (
+                  l
+                )}
               </button>
             ))}
           </div>
@@ -313,7 +330,7 @@ function Desk() {
                 {docs.length > 3 && (
                   <label className="relative min-w-0 flex-1 sm:flex-none">
                     <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                    <input className="field !py-1.5 !pl-9 max-md:min-h-11 sm:!w-56" placeholder={t("journals.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("journals.search")} data-private />
+                    <input className="field !py-1.5 !pl-9 max-md:min-h-11 sm:!w-56" placeholder={phone ? t("common.search") : t("journals.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("journals.search")} data-private />
                   </label>
                 )}
                 <button className="btn btn-outline ml-auto min-h-11 shrink-0 md:!hidden" onClick={() => setExporting(true)}>
@@ -328,13 +345,22 @@ function Desk() {
               <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
               <label className="relative min-w-0 flex-1 sm:flex-none">
                 <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input className="field !py-1.5 !pl-9 max-md:min-h-11 sm:!w-56" placeholder={t("desk.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("desk.search")} />
+                <input className="field !py-1.5 !pl-9 max-md:min-h-11 sm:!w-56" placeholder={phone ? t("common.search") : t("desk.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("desk.search")} />
               </label>
               <Select
                 size="sm"
-                className="w-36 shrink-0 max-md:min-h-11 sm:w-auto sm:min-w-36"
+                className="shrink-0 max-md:min-h-11 sm:w-auto sm:min-w-36"
                 aria-label={t("desk.sort.label")}
                 value={sort}
+                // phones: an icon and a short word, so the label is never cut
+                display={
+                  phone ? (
+                    <span className="flex items-center gap-1.5">
+                      <ArrowDownUp size={14} aria-hidden className="shrink-0 text-muted" />
+                      {t(`desk.sort.short.${sort}`)}
+                    </span>
+                  ) : undefined
+                }
                 onChange={(v) => setSort(v as typeof sort)}
                 options={[
                   { value: "updated", label: t("desk.sort.updated") },
@@ -358,16 +384,16 @@ function Desk() {
 
         {docs && docs.length === 0 && view === "works" && !choosing && (
           <section className="mt-12">
-            <h2 className="text-xl font-semibold">{t("desk.firstWork")}</h2>
-            <p className="mt-1 text-muted">{t("desk.firstWorkHint")}</p>
+            <EmptyState icon={<PenLine size={22} />} tint="bg-tint-violet/15 text-tint-violet" title={t("desk.firstWork")} body={t("desk.firstWorkHint")} />
             <Chooser onPick={create} creating={creating} />
           </section>
         )}
-        {docs && docs.length === 0 && view === "trash" && <p className="mt-10 text-muted">{t("trash.empty")}</p>}
+        {docs && docs.length === 0 && view === "trash" && <EmptyState className="mt-12" icon={<Trash2 size={22} />} tint="bg-tint-coral/15 text-tint-coral" title={t("trash.empty")} />}
         {!docs && view === "journals" && <JournalsSkeleton />}
         {!docs && view !== "books" && view !== "journals" && <DeskSkeleton />}
         {view === "journals" && docs && docs.length === 0 && (
           <section className="mt-12 flex flex-col items-center text-center md:items-start md:text-left">
+            {/* the same centred empty state as the other tabs on phones, with today's calendar as its tile */}
             <CalendarBlock date={new Date()} dashed />
             <h2 className="mt-5 text-xl font-semibold">{t("journals.empty.title")}</h2>
             <p className="mt-1 max-w-md text-muted">{t("journals.empty.body")}</p>
@@ -386,7 +412,21 @@ function Desk() {
 
         {view === "books" && books && (
           <ul className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-4 gap-y-7 sm:mt-10 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))] sm:gap-x-6 sm:gap-y-8">
-            {books.length === 0 && <li className="col-span-full text-muted">{t("books.empty")}</li>}
+            {books.length === 0 && (
+              <li className="col-span-full">
+                <EmptyState
+                  icon={<Library size={22} />}
+                  tint="bg-tint-sky/15 text-tint-sky"
+                  title={t("books.emptyTitle")}
+                  body={t("books.emptyHint")}
+                  action={
+                    <button className="btn btn-primary !px-4 !py-2.5 max-md:!hidden" onClick={newBook}>
+                      <BookPlus size={18} /> {t("desk.newBook")}
+                    </button>
+                  }
+                />
+              </li>
+            )}
             {books.map((b) => (
               <li key={b.id} className="group">
                 <Link href={`/book/?id=${b.id}`} className="block overflow-hidden rounded-sm transition-transform group-hover:-translate-y-1" style={{ width: 150, height: 150 * (297 / 210), boxShadow: "var(--sheet-shadow)" }}>
@@ -416,8 +456,9 @@ function Desk() {
           </ul>
         )}
 
+        {/* phones: one full-width card a row, its actions inside the card's bottom row (44 px each) */}
         {view !== "journals" && (
-        <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-7 sm:mt-10 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] sm:gap-x-6 sm:gap-y-10">
+        <ul className="mt-8 grid grid-cols-1 gap-y-3 sm:mt-10 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] sm:gap-x-6 sm:gap-y-10">
           {shown.map((d) => {
             const tpl = templateFor(d.kind);
             const isPinned = view === "works" && d.id === pinned;
@@ -432,42 +473,45 @@ function Desk() {
                     </span>
                   )}
                 </div>
-                <div className="mt-1.5 line-clamp-2 text-[15px] font-bold leading-snug sm:mt-2 sm:text-lg">{d.title}</div>
-                <p className="mt-2 line-clamp-4 text-[13px] leading-relaxed text-muted sm:mt-3 sm:line-clamp-5 sm:text-sm" style={{ fontFamily: "'Noto Serif Malayalam'" }}>
+                <div className="mt-1.5 line-clamp-2 text-base font-bold leading-snug sm:mt-2 sm:text-lg">{d.title}</div>
+                <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-muted sm:mt-3 sm:line-clamp-5 sm:text-sm" style={{ fontFamily: "'Noto Serif Malayalam'" }}>
                   {d.excerpt || "—"}
                 </p>
               </>
             );
             return (
-              <li key={d.id} className="group">
+              <li key={d.id} className="group relative">
                 {view === "works" ? (
-                  <Link href={`/write/?id=${d.id}`} className={`block overflow-hidden rounded-2xl border bg-surface p-3.5 transition-[box-shadow,transform,border-color] hover:-translate-y-0.5 hover:border-transparent hover:shadow-[var(--pop-shadow)] sm:p-5 ${isPinned ? "border-accent/60 shadow-[0_0_0_1px_var(--accent-soft)]" : "border-line"}`} style={{ aspectRatio: "210 / 200" }}>
+                  <Link href={`/write/?id=${d.id}`} className={`block overflow-hidden rounded-2xl border bg-surface p-4 pb-14 transition-[box-shadow,transform,border-color] hover:-translate-y-0.5 hover:border-transparent hover:shadow-[var(--pop-shadow)] sm:aspect-[210/200] sm:p-5 ${isPinned ? "border-accent/60 shadow-[0_0_0_1px_var(--accent-soft)]" : "border-line"}`}>
                     {card}
                   </Link>
                 ) : (
-                  <div className="block overflow-hidden rounded-2xl border border-line bg-surface p-3.5 opacity-70 sm:p-5" style={{ aspectRatio: "210 / 200" }}>
+                  <div className="block overflow-hidden rounded-2xl border border-line bg-surface p-4 pb-14 opacity-70 sm:aspect-[210/200] sm:p-5">
                     {card}
                   </div>
                 )}
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-y-1 px-1 text-xs text-muted">
-                  <span className="truncate">
-                    {t("common.words", { count: d.word_count })} · {timeAgo(d.updated_at, t)}
+                <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 px-4 pb-1 text-xs text-muted sm:static sm:mt-2 sm:flex-wrap sm:justify-between sm:gap-y-1 sm:px-1 sm:pb-0">
+                  {/* phones: words over time, so neither is cut beside the buttons */}
+                  <span className="min-w-0 flex-1 leading-tight sm:flex-none sm:truncate">
+                    <span className="block truncate sm:inline">{t("common.words", { count: d.word_count })}</span>
+                    <span className="max-sm:hidden"> · </span>
+                    <span className="block truncate sm:inline">{timeAgo(d.updated_at, t)}</span>
                   </span>
-                  <span className={`flex gap-1 ${view === "works" ? "transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0" : ""}`}>
+                  <span className={`flex shrink-0 gap-1 ${view === "works" ? "transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0" : ""}`}>
                     {view === "works" ? (
                       <>
                         <button
-                          className={`rounded p-1 hover:bg-subtle ${isPinned ? "text-accent" : ""}`}
+                          className={`grid place-items-center rounded p-1 max-sm:size-11 hover:bg-subtle ${isPinned ? "text-accent" : ""}`}
                           title={isPinned ? t("desk.pin.unpin") : t("desk.pin.pin")}
                           aria-label={`${isPinned ? t("desk.pin.unpin") : t("desk.pin.pin")}: ${d.title}`}
                           aria-pressed={isPinned}
                           data-track={isPinned ? "Unpin" : "Pin to the top"}
                           onClick={() => setPinned(isPinned ? null : d.id)}
                         >
-                          {isPinned ? <PinOff size={14} /> : <Pin size={14} />}
+                          {isPinned ? <PinOff size={14} className="max-sm:size-4" /> : <Pin size={14} className="max-sm:size-4" />}
                         </button>
                         <button
-                          className="rounded p-1 hover:bg-subtle"
+                          className="grid place-items-center rounded p-1 max-sm:size-11 hover:bg-subtle"
                           title={t("common.duplicate")}
                           aria-label={`${t("common.duplicate")}: ${d.title}`}
                           onClick={async () => {
@@ -475,10 +519,10 @@ function Desk() {
                             load();
                           }}
                         >
-                          <Copy size={14} />
+                          <Copy size={14} className="max-sm:size-4" />
                         </button>
                         <button
-                          className="rounded p-1 hover:bg-subtle hover:text-danger"
+                          className="grid place-items-center rounded p-1 max-sm:size-11 hover:bg-subtle hover:text-danger"
                           title={t("desk.moveToTrash")}
                           aria-label={`${t("desk.moveToTrash")}: ${d.title}`}
                           onClick={async () => {
@@ -495,13 +539,13 @@ function Desk() {
                             load();
                           }}
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} className="max-sm:size-4" />
                         </button>
                       </>
                     ) : (
                       <>
                         <button
-                          className="flex items-center gap-1 rounded px-1.5 py-1 hover:bg-subtle hover:text-ink"
+                          className="flex items-center gap-1 rounded px-1.5 py-1 hover:bg-subtle hover:text-ink max-sm:min-h-11"
                           onClick={async () => {
                             await store.restoreDoc(d.id);
                             load();
@@ -510,7 +554,7 @@ function Desk() {
                           <RotateCcw size={13} /> {t("common.restore")}
                         </button>
                         <button
-                          className="flex items-center gap-1 rounded px-1.5 py-1 hover:bg-subtle hover:text-danger"
+                          className="flex items-center gap-1 rounded px-1.5 py-1 hover:bg-subtle hover:text-danger max-sm:min-h-11"
                           onClick={async () => {
                             if (!(await ask({ title: t("trash.deleteForever.title", { title: d.title }), body: t("trash.deleteForever.body"), confirm: t("trash.deleteForever.confirm"), danger: true }))) return;
                             await store.deleteDoc(d.id);
@@ -565,9 +609,29 @@ function Desk() {
             </div>
             {importing && <p className="mt-1 text-sm text-muted">{t("desk.importHint")}</p>}
             <Chooser onPick={create} creating={creating} />
+            {/* phones: Import lives here instead of its own row on the desk */}
+            {!importing && (
+              <button className="btn btn-outline mt-6 min-h-11 w-full justify-center md:!hidden" onClick={() => fileRef.current?.click()}>
+                <FileUp size={16} /> {t("desk.importTitle")}
+              </button>
+            )}
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The desk's empty state, the same on every tab: a soft icon tile, a heading, a line and an action (centred on phones). */
+function EmptyState({ icon, tint, title, body, action, className = "" }: { icon: React.ReactNode; tint: string; title: string; body?: string; action?: React.ReactNode; className?: string }) {
+  return (
+    <div className={`flex flex-col items-center text-center md:items-start md:text-left ${className}`}>
+      <span aria-hidden className={`grid size-12 place-items-center rounded-2xl ${tint}`}>
+        {icon}
+      </span>
+      <h2 className="mt-4 text-xl font-semibold">{title}</h2>
+      {body && <p className="mt-1 max-w-md text-muted">{body}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

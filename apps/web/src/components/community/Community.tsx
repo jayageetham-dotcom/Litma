@@ -64,11 +64,11 @@ export function Community() {
       <LandingNav />
       <main>
         {inner ? (
-          <section className="relative px-5 pb-24 pt-28 md:px-10 md:pt-36">{body}</section>
+          <section className="relative px-5 pb-28 pt-28 md:px-10 md:pt-36">{body}</section>
         ) : (
           <>
             <Hero signedIn={signedIn} me={me} />
-            <section className="relative mx-auto max-w-7xl px-5 pb-24 pt-6 md:px-10 md:pt-8">{body}</section>
+            <section className="relative mx-auto max-w-7xl px-5 pb-28 pt-6 md:px-10 md:pt-8">{body}</section>
           </>
         )}
         <LegalStrip />
@@ -99,13 +99,14 @@ function Hero({ signedIn, me }: { signedIn: boolean; me: Me | null }) {
           <span aria-hidden className="ml-[0.16em] inline-block size-[0.17em] rounded-full bg-coral align-baseline" />
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted md:text-xl">{t("community.intro")}</p>
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        {/* phones: full-width buttons, one under the other */}
+        <div className="mt-8 grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
           {signedIn && (
-            <Link href="/community/?new=1" className="btn btn-primary !px-5 !py-3 text-base">
+            <Link href="/community/?new=1" className="btn btn-primary justify-center !px-5 !py-3 text-base">
               <Plus size={18} /> {t("community.start")}
             </Link>
           )}
-          <Link href="/community/guidelines/" className="btn btn-outline !px-5 !py-3 text-base">
+          <Link href="/community/guidelines/" className="btn btn-outline justify-center !px-5 !py-3 text-base">
             <BookOpenCheck size={18} /> {t("community.guidelines")}
           </Link>
           {me?.is_admin && (

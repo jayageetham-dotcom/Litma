@@ -109,7 +109,8 @@ export function RhymeFinder({
         />
       </label>
 
-      <div className={`flex flex-wrap gap-1.5 ${compact ? "mt-3" : "mt-4"}`} role="radiogroup" aria-label={t("rhyme.kindLabel")}>
+      {/* three equal chips, Malayalam over English, so the row never wraps into 1 + 2 */}
+      <div className={`grid grid-cols-3 gap-1.5 ${compact ? "mt-3" : "mt-4"}`} role="radiogroup" aria-label={t("rhyme.kindLabel")}>
         {RHYME_KINDS.map((k) => (
           <button
             key={k}
@@ -118,20 +119,20 @@ export function RhymeFinder({
             aria-checked={kind === k}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => pick(k)}
-            className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${kind === k ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line-strong text-muted hover:text-ink"}`}
+            className={`flex min-h-11 flex-col items-center justify-center rounded-xl border px-1.5 py-1 text-[13px] leading-tight transition-colors ${kind === k ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line-strong text-muted hover:text-ink"}`}
           >
             <span style={ml}>{t(`rhyme.kind.${k}.ml`)}</span>
-            <span className="ml-1.5 text-[11px]">{t(`rhyme.kind.${k}.en`)}</span>
+            <span className={`text-[11px] ${kind === k ? "" : "text-muted"}`}>{t(`rhyme.kind.${k}.en`)}</span>
           </button>
         ))}
       </div>
       <p className="mt-2 text-xs text-muted">{t(`rhyme.kind.${kind}.hint`)}</p>
 
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-        <label className="inline-flex items-center gap-2">
+      <div className="mt-2 flex flex-col text-[13px]">
+        <label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={sameLength} onChange={(e) => setSameLength(e.target.checked)} /> {t("rhyme.sameLength")}
         </label>
-        <label className="inline-flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={sameMetre} onChange={(e) => setSameMetre(e.target.checked)} /> {t("rhyme.sameMetre")}
         </label>
       </div>

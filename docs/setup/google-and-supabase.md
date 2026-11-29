@@ -315,10 +315,10 @@ Actions → **New repository secret**.
      → **+** → Distribution: **App Store Connect** → Continue → App ID **in.getlitma.litma** →
      the **Apple Distribution** certificate → name it `Litma iOS App Store` → Generate → Download.
    - On the Mac: `base64 -i ~/Downloads/Litma_iOS_App_Store.mobileprovision | pbcopy` and add it
-     as secret `IOS_PROVISION_PROFILE_BASE64`.
+     as secret `IOS_PROVISION_PROFILE_BASE64`. **Done (29 Nov 2026, profile "Litma iOS App Store").**
    - Certificates (same site): **revoke the old Apple Development certificates** the runners made
      (they are the ones that filled the limit). Keep **Apple Distribution**, **Mac Installer
-     Distribution** and **Developer ID Application**.
+     Distribution** and **Developer ID Application**. **Done (29 Nov 2026).**
    - Without the profile or the certificate secrets the build falls back to automatic signing and
      says so in a warning. A new profile is needed only when the certificate is renewed (yearly):
      make a new one the same way and replace the secret.
@@ -465,7 +465,7 @@ and in the desktop help guide.
 - [ ] Supabase "Prevent use of leaked passwords" on (3.5)
 - [ ] Apple: App ID `in.getlitma.litma` with Sign in with Apple; secret `APPLE_TEAM_ID` (10.1)
 - [ ] App Store Connect app and API key; secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`; build in TestFlight (10.2)
-- [ ] iOS App Store profile for `in.getlitma.litma` with the Apple Distribution certificate; secret `IOS_PROVISION_PROFILE_BASE64` (and `MAS_CSC_LINK`, `MAS_CSC_KEY_PASSWORD` from 11.1); old Apple Development certificates revoked (10.2)
+- [x] iOS App Store profile for `in.getlitma.litma` with the Apple Distribution certificate ("Litma iOS App Store"); secret `IOS_PROVISION_PROFILE_BASE64` (and `MAS_CSC_LINK`, `MAS_CSC_KEY_PASSWORD` from 11.1); old Apple Development certificates revoked (10.2; done 29 Nov 2026)
 - [ ] Play Console app; upload key secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; first `.aab` uploaded by hand (10.3)
 - [ ] Play service account; secret `PLAY_SERVICE_ACCOUNT_JSON` (10.3)
 - [ ] Store links in `STORE_LINKS` and `latest.json` once the apps are live (10.4)

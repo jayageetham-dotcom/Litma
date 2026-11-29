@@ -606,3 +606,20 @@ html:has(.landing) {
 .legal ul > li + li { margin-top: 0.35rem; }
 .legal a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .legal strong { font-weight: 650; }
+
+/* Letter-spacing pulls Malayalam syllables apart ("ലി റ്റ്മ"): no tracking on eyebrows while the app is in Malayalam (audit, 29 Nov) */
+html[data-ui-locale="ml"] [class*="tracking-"],
+:lang(ml) [class*="tracking-"],
+[lang="ml"][class*="tracking-"] {
+  letter-spacing: 0 !important;
+}
+
+/* Phones: fields and full-width buttons in panels and sheets are 44 px tall (audit W21) */
+@media (max-width: 767px) {
+  .dialog .field,
+  .dialog .btn,
+  aside .field,
+  aside .btn.w-full {
+    min-height: 2.75rem;
+  }
+}

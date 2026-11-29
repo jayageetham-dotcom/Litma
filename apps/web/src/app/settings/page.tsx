@@ -76,6 +76,7 @@ function SettingsNav() {
 }
 
 function Settings() {
+  const t = useT();
   const [tokens, setTokens] = useState<Token[]>([]);
   const [tokenName, setTokenName] = useState("Claude");
   const [fresh, setFresh] = useState<string | null>(null);
@@ -93,7 +94,7 @@ function Settings() {
     <div className="min-h-dvh">
       <AppHeader />
       <main className="mx-auto max-w-6xl px-5 pb-24 pt-8 sm:pt-12">
-        <h1 className="text-3xl font-bold">Settings</h1>
+        <h1 className="text-3xl font-bold">{t("app.settings.title")}</h1>
         <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[12rem_minmax(0,1fr)]">
         <SettingsNav />
         <div className="min-w-0 max-w-3xl space-y-12">

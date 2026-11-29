@@ -172,12 +172,12 @@ function Desk() {
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-6 pt-8 sm:pt-12">
           <div>
             <h1
-              className={view === "journals" ? "text-[24px] font-semibold leading-[1.25] md:text-[2.5rem] md:font-bold md:leading-tight" : "text-[1.9rem] font-bold leading-tight sm:text-[2.5rem]"}
+              className="text-[1.9rem] font-bold leading-tight sm:text-[2.5rem]"
               style={{ fontFamily: "'Anek Malayalam'" }}
             >
               {view === "works" ? t("desk.title") : view === "books" ? t("books.title") : view === "journals" ? t("journals.title") : t("trash.title")}
             </h1>
-            <p className={`max-w-2xl leading-relaxed text-muted ${view === "journals" ? "mt-2 text-sm md:mt-3 md:text-[1.05rem]" : "mt-3 text-[1.05rem]"}`}>
+            <p className="mt-3 max-w-2xl text-[1.05rem] leading-relaxed text-muted">
               {view === "books" ? t("books.description") : view === "trash" ? t("trash.description") : view === "journals" ? t("journals.description") : t("desk.description")}
             </p>
             {view === "journals" && (!docs || docs.length > 0) && (

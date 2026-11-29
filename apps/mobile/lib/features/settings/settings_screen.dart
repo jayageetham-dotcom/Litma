@@ -88,7 +88,18 @@ class SettingsScreen extends ConsumerWidget {
                 showSelectedIcon: false,
                 segments: [
                   // "Same as phone" / "ഫോണിലേതുപോലെ" whole on one line, a little smaller if it must (audit P04)
-                  ButtonSegment(value: ThemeMode.system, label: FittedBox(fit: BoxFit.scaleDown, child: Text(context.t('app.settings.themeSystem'), maxLines: 1, softWrap: false))),
+                  // narrow phones use the short "Auto" / "സ്വയം" once the string exists (asked of web-dev)
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        MediaQuery.sizeOf(context).width < 400 && context.t('app.settings.themeAuto') != 'app.settings.themeAuto' ? context.t('app.settings.themeAuto') : context.t('app.settings.themeSystem'),
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ),
+                  ),
                   ButtonSegment(value: ThemeMode.light, label: Text(context.t('app.settings.themeLight'))),
                   ButtonSegment(value: ThemeMode.dark, label: Text(context.t('app.settings.themeDark'))),
                 ],

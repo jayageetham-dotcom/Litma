@@ -18,6 +18,9 @@ the code, and what is still unverified.
 - Website after the Journals merge checked live (build `0.7.34+ff68af7`, guide `/help/journals/`). Fixed `04-writing-types.md`: "Export your journals" was a `###` heading showing its raw `{#export-journals}`; it is now its own guide (`/help/export-journals/`, the links from the sharing and export guides open it). Pushed to main as `7a58ede`.
 - Release #44 started by the lead from the owner's signed-in GitHub in the Claude app's browser (owner's go-ahead, 28 Nov): patch → v0.7.35, no notes, desktop + desktop stores + phone. Not checked here: the live site signed in (the built-in browser has no Litma sign-in), a real phone, Word itself.
 
+## 29 Nov 2026
+- Web: desk tabs, search and sort laid out right on phones (PR #25, then replaced by the phone-fixes branch's version of the same row when it was merged).
+
 ## 2026-11-28: Journals (branch `journals`)
 
 - Owner's plan: a Journals tab on the desk, ‹ › between journals, Export of one or all journals, no share link. Shared contract in `packages/shared/src/forms.ts` (fixed Malayalam month/weekday tables; `todayLine` no longer uses ICU, so web and phone write the same dateline; `journalDay`, `shortDate`, `monthLine`, `journalTitle`, `sameDay`, `isUntitledJournal`, `isDateLine`, `journalPreview`; `keepOnClose` takes `createdAt`). Cases: `scripts/journal-lab/journal-check.ts` (run in two time zones).

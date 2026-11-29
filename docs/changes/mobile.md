@@ -3,6 +3,12 @@
 Reaches writers only through store builds. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-11-29: Phone audit fixes (branch `phone-fixes`)
+
+- `features/desk/desk_screen.dart`: desk tabs are Works · Books · Journals (sharing the width by label length, shrinking slightly rather than cut) + a 44 px Trash bin with its name for screen readers; nothing scrolls (owner). Journals: Export is an icon button at the end of the search row. Offline/sync pill now sits in the header under the counts (`widgets/common.dart` `OfflinePill(inline:)`), not over the cards.
+- `editor/page_view.dart`: a play's speaker and cast names fit their width up to 40% of the line (no break inside a name). `features/desk/type_picker.dart`: descriptions up to 5 lines. `features/settings/settings_screen.dart`: Sync now is an icon below 400 px; theme "Same as phone" on one line (short `app.settings.themeAuto` once web-dev adds it). `editor/editor_screen.dart`: footer drops the reading time below 360 px; empty-work status uses `app.editor.emptyShort` below 400 px once it exists. Journal cards below 360 px: pencil + date for the edited day.
+- Screenshots added: desk-trash-320-dark, editor-drama-360-ml, settings-320-ml, type-picker-320, desk-offline-320-ml. Runs 46258434521 (checks) and 46258598208 (screens) green. At 320 Malayalam the tab labels are about 11 px (shrunk to fit). Needs a store build.
+
 ## 2026-11-29: Journal arrows beside the title (branch `journal-arrows`)
 
 - Owner: ← and ‹ side by side looked like two back buttons. `lib/editor/editor_screen.dart`: ← stays alone at the left; ‹ › (`JournalArrow`, 44 px each, disabled at the ends as before) are a pair at the start of the app bar's actions, right of the title and before the tools and ⋮; the title gets the room between (about 136 px at 320, as before). Tooltips use `journals.prev` / `journals.next` / `first` / `latest`; the "Earlier journal" / "Later journal" wording is a strings change in `packages/i18n` (web-dev), picked up by `npm run mobile:assets` with no phone code change. `test/journal_widgets_test.dart` reads the wording from the assets. Journal editor screenshots (`editor-journal-*`) show the new bar on the next screens run (PR or manual). Needs a store build.

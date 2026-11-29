@@ -7,6 +7,11 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-11-30: Manglish nj and Google's added vowels (branch `manglish-nj`)
+
+- nj after a vowel reads ഞ്ഞ (paranju, kanji, manjal), word-initial nj stays ഞ (njaan), web + phone + MCP fallback (shared `manglish.ts`, Dart port). Online lists: when Google's first adds a long vowel the writer didn't type and isn't a known word, the writer's reading and its close variants lead (`mergeOnline`, web ManglishPopup, phone `Transliterator.candidates`); known words keep Google first. Gap between n and j while typing: the journal font Gayathri's Latin "j", not the engine (details in `web.md`). Help `02-typing.md` tip mentions nj.
+- Unverified: WebKit (can't be downloaded here), Google's live answers (not reachable from the sandbox; the merge was measured on the lab's saved Google answers), real phone. Website gets it on merge; desktop needs a Release, phone a store build.
+
 ## 2026-11-30: Phone layout audit fixes (branch `phone-fixes`)
 
 - Website: every web Blocking and Should-fix item of `docs/work/phone-audit.md` (details in `web.md`). Owner's choices applied: desk Trash as a 44 px bin tab (dictionary Saved the same idea), Manglish word mark soft background only, journal arrows follow the list (‹ newer, › older) on web and phone. New strings `app.settings.themeAuto`, `app.editor.emptyShort` for the phone. Setup guide 10.2 step 4 marked done (certificates revoked, `IOS_PROVISION_PROFILE_BASE64` added).
@@ -269,6 +274,7 @@ App Store Connect app made (Apple ID 6834719757, 13+); listing and iPhone screen
 
 ## Open items
 
+- Manglish (30 Nov): the composing word shows a gap between n and j in the Gayathri journal font (its Latin j); decide whether the mark uses a Latin font. Owner to try palanaalalanja-type words online on the phone.
 - Journals (28 Nov): not yet seen in cloud mode (listing `text`, "not on this device" export box), MCP not run on Deno, no real phone, phone/web .docx not opened in Word itself (LibreOffice opens them). A journal titled in one time zone and opened in another shows its date as a real title (tester note 7). Old phone apps that shared a journal while offline are now refused by the server; later offline edits to that journal stay in that device's failed outbox (note 12). Title box stays editable while ‹ › waits for a save.
 - Keyboard: Android and iOS projects in `apps/keyboard` (Swift/Kotlin Manglish ranker ports with the shared vector tests), handwriting prototype (ML Kit Malayalam model: availability, quality, iOS keyboard memory), `keyboard-release.yml` for store builds, bundle ids.
 - Make `deploy.yml` call `engine-data.yml` instead of building the word list inline (needs a watched deploy).

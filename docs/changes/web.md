@@ -14,6 +14,17 @@ The website, and the shared code the desktop app bundles. Cross-app summary and 
   keyboard may compose words differently.
 
 
+## 2026-11-29: Journal arrows at the end of the title bar (branch `journal-arrows`)
+
+- Owner (29 Nov): ← and ‹ side by side looked like two back buttons. Now ← stays alone at the left and ‹ › sit as one pair after the title and its Started · Edited line, before Export (`components/editor/Workspace.tsx`: title block `flex-1` again, the fixed-width wrapper from review finding 4 is gone; the pair keeps its place because the title takes the room between). Labels: en `journals.prev`/`next` now "Earlier journal, {date}" / "Later journal, {date}", ml next is "പിന്നീടുള്ള ജേണൽ, {date}" (prev kept). Help `04-writing-types.md` (Move between journals) updated. Phone: flutter-dev.
+- Checked: typecheck, local build, i18n:check; Playwright `/tmp/pw/arrows.mjs` at 320/390/1440 × light/dark × en/ml for the first, middle and latest journal: no overflow, ‹ › 44 × 44 on phones (32 on desktop), the end arrow disabled; pictures `/tmp/arrows/editor-<first|middle|latest>-<width>-<theme>-<lang>.png`. Needs a desktop Release.
+
+## 2026-11-28 (night): Desk toolbar on phones (branch `desk-mobile-row`, owner's screenshot)
+
+- `app/desk/page.tsx`: on phones the desk tabs sit in one full-width segmented track (`bg-subtle`, tabs `flex-1`, 44 px, still scroll sideways if Malayalam doesn't fit), and search shares one row with the sort (Works, Trash) or Export (Journals) instead of the sort hanging alone on its own line. Desktop unchanged. Matches the phone app's desk.
+- `components/ui/Tooltip.tsx`: a closed tooltip is out of the layout on phones and an open one is capped at the screen width; the words tooltip widened the desk past 320 px (pre-existing).
+- Checked: typecheck, local build, Playwright at 320/390 (en, ml) and 1440: no page overflow, tabs 44 px, no page errors. Website only (deploys from main); the desktop app gets it with the next Release.
+
 ## 2026-11-28: Journals (branch `journals`)
 
 - Tester fixes (`594bc06`): date line with the writer's words is kept (shared `hasWriting`, strict `isDateLine`, desk cleanup); whole-text journal search with `useDeferredValue` and cached sound keys in `shared/search.ts`; `xmlSafe` in every Word export; print view header with no journals; From/To swap; `setEditable(false)` before ‹ › and Back; MCP journal dates in the writer's time zone and `create_document` journal layout. Phone progress in the sticky footer and 13 px switcher text below 360 (`2ccc7e2`).

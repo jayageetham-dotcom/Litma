@@ -1766,8 +1766,8 @@
     "nothingYet": "Nothing written yet",
     "started": "Started {date}",
     "edited": "Edited {date}",
-    "prev": "Previous journal, {date}",
-    "next": "Next journal, {date}",
+    "prev": "Earlier journal, {date}",
+    "next": "Later journal, {date}",
     "first": "This is your first journal",
     "latest": "This is your latest journal",
     "exportDialog": {

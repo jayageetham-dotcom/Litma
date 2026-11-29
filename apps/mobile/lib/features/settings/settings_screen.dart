@@ -84,7 +84,8 @@ class SettingsScreen extends ConsumerWidget {
               child: SegmentedButton<ThemeMode>(
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment(value: ThemeMode.system, label: Text(context.t('app.settings.themeSystem'), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  // "Same as phone" / "ഫോണിലേതുപോലെ" whole, on two lines if it must (audit P04)
+                  ButtonSegment(value: ThemeMode.system, label: Text(context.t('app.settings.themeSystem'), maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.15))),
                   ButtonSegment(value: ThemeMode.light, label: Text(context.t('app.settings.themeLight'))),
                   ButtonSegment(value: ThemeMode.dark, label: Text(context.t('app.settings.themeDark'))),
                 ],

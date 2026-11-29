@@ -507,8 +507,10 @@ String journalDateLine(BuildContext context, DateTime created, DateTime updated,
   return sameDay(created, updated) ? start : '$start · ${context.t('journals.edited', {'date': shortDate(updated, now)})}';
 }
 
-/// ‹ or › in a journal's title bar: opens the journal started just before or after. It stays in place
-/// at the ends (disabled, "This is your first journal"), and while the journals are still loading.
+/// ‹ or › in a journal's title bar, in the Journals tab's order (newest at the top; owner, 29 Nov):
+/// ‹ opens the journal above it in the list (started later, "Newer journal"), › the one below
+/// (started earlier, "Older journal"). It stays in place at the ends (disabled: ‹ on the latest
+/// journal, › on the first), and while the journals are still loading. [prev] is the ‹ button.
 class JournalArrow extends StatelessWidget {
   const JournalArrow({super.key, required this.prev, required this.current, required this.journals, required this.onOpen});
   final bool prev;
@@ -521,10 +523,10 @@ class JournalArrow extends StatelessWidget {
     final c = context.c;
     final known = journals != null;
     final n = journalNeighbours(journals ?? [current], current.id);
-    final target = prev ? n.prev : n.next;
+    final target = prev ? n.next : n.prev;
     final tip = target != null
         ? context.t(prev ? 'journals.prev' : 'journals.next', {'date': shortDate(target.createdAt)})
-        : context.t(prev ? 'journals.first' : 'journals.latest');
+        : context.t(prev ? 'journals.latest' : 'journals.first');
     return IconButton(
       tooltip: known ? tip : null,
       constraints: const BoxConstraints.tightFor(width: 44, height: 44),

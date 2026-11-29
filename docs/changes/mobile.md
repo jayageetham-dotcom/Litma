@@ -3,6 +3,10 @@
 Reaches writers only through store builds. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-11-29: Journal arrows follow the list order (branch `phone-fixes`)
+
+- Owner (iPhone screenshots): ‹ › follow the Journals tab (newest at the top): ‹ opens the journal above (newer), › the one below (older); ‹ is disabled on the latest journal, › on the first. `lib/editor/editor_screen.dart` `JournalArrow` (‹ = `journalNeighbours(...).next`), keys unchanged (`journals.prev` for ‹, `journals.next` for ›; web-dev changes their values to "Newer journal" / "Older journal"). `test/journal_widgets_test.dart` updated; screenshots `editor-journal-latest-*` now show ‹ greyed, `editor-journal-first-*` › greyed. Needs a store build.
+
 ## 2026-11-29: Phone audit fixes (branch `phone-fixes`)
 
 - `features/desk/desk_screen.dart`: desk tabs are Works · Books · Journals (sharing the width by label length, shrinking slightly rather than cut) + a 44 px Trash bin with its name for screen readers; nothing scrolls (owner). Journals: Export is an icon button at the end of the search row. Offline/sync pill now sits in the header under the counts (`widgets/common.dart` `OfflinePill(inline:)`), not over the cards.

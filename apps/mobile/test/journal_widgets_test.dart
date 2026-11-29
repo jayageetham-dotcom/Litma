@@ -49,25 +49,30 @@ void main() {
         JournalArrow(prev: false, current: current, journals: list, onOpen: (d) => opened.add(d.id)),
       ]);
 
-  testWidgets('‹ › open the journals started before and after', (t) async {
+  testWidgets('‹ opens the newer journal (above in the list), › the older one (below)', (t) async {
     final opened = <String>[];
     await pump(t, arrows(b, [a, b, c], opened));
     // the wording comes from packages/i18n ("Earlier journal" / "Later journal" or as it is now)
     final j = strings('en')['journals'] as Map<String, dynamic>;
-    expect(find.byTooltip((j['prev'] as String).replaceAll('{date}', '24 നവം')), findsOneWidget);
-    expect(find.byTooltip((j['next'] as String).replaceAll('{date}', '28 നവം')), findsOneWidget);
+    expect(find.byTooltip((j['prev'] as String).replaceAll('{date}', '28 നവം')), findsOneWidget);
+    expect(find.byTooltip((j['next'] as String).replaceAll('{date}', '24 നവം')), findsOneWidget);
     await t.tap(find.byType(JournalArrow).first);
     await t.tap(find.byType(JournalArrow).last);
-    expect(opened, ['a', 'c']);
+    expect(opened, ['c', 'a']);
   });
 
-  testWidgets('at the latest journal › stays in place, disabled', (t) async {
+  testWidgets('at the latest journal ‹ stays in place, disabled; at the first, ›', (t) async {
     final opened = <String>[];
     await pump(t, arrows(c, [a, b, c], opened));
     expect(find.byTooltip((strings('en')['journals'] as Map<String, dynamic>)['latest'] as String), findsOneWidget);
-    await t.tap(find.byType(JournalArrow).last);
+    await t.tap(find.byType(JournalArrow).first);
     expect(opened, isEmpty);
-    final buttons = t.widgetList<IconButton>(find.byType(IconButton)).toList();
+    var buttons = t.widgetList<IconButton>(find.byType(IconButton)).toList();
+    expect(buttons.first.onPressed, isNull);
+    expect(buttons.last.onPressed, isNotNull);
+    await pump(t, arrows(a, [a, b, c], opened));
+    expect(find.byTooltip((strings('en')['journals'] as Map<String, dynamic>)['first'] as String), findsOneWidget);
+    buttons = t.widgetList<IconButton>(find.byType(IconButton)).toList();
     expect(buttons.first.onPressed, isNotNull);
     expect(buttons.last.onPressed, isNull);
   });

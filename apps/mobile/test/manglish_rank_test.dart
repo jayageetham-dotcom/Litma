@@ -88,4 +88,42 @@ void main() {
   test('enthaanu gives എന്താണ് first, like Google', () {
     expect(ranker.suggest('enthaanu').first, 'എന്താണ്');
   });
+
+  test('nj after a vowel reads ഞ്ഞ; word-initial nj stays ഞ', () {
+    expect(manglishWord('palanaalalanja'), 'പലനാലലഞ്ഞ');
+    expect(manglishWord('paranjathu'), 'പരഞ്ഞതു');
+    expect(manglishWord('manjal'), 'മഞ്ഞൽ');
+    expect(manglishWord('kanji'), 'കഞ്ഞി');
+    expect(manglishWord('kunnju'), 'കുഞ്ഞു');
+    expect(manglishWord('karanjju'), 'കരഞ്ഞു');
+    expect(manglishWord('anj~jali'), 'അഞ്ജലി');
+    expect(manglishWord('ajnjaatha'), 'അജ്ഞാത');
+    expect(manglishWord('njaan'), 'ഞാൻ');
+    expect(manglishWord('njaan', natural: false), 'ഞാൻ');
+    expect(manglishCandidates('anjali'), contains('അഞ്ജലി'));
+  });
+
+  test("online lists (Google's merged with Litma's) match the web", () {
+    final m = (vectors['__merge__'] as Map).cast<String, dynamic>();
+    final known = (m['known'] as List).cast<String>().toSet();
+    for (final e in (m['cases'] as Map).cast<String, dynamic>().entries) {
+      final c = (e.value as Map).cast<String, dynamic>();
+      final google = (c['google'] as List).cast<String>();
+      final offline = (c['offline'] as List).cast<String>();
+      expect(ranker.suggest(e.key, max: 8), offline, reason: 'offline ${e.key}');
+      expect(withTypedLengths(e.key, google.first), c['typedLengths'], reason: 'lengths ${e.key}');
+      expect(mergeOnline(e.key, google, offline: offline, known: known.contains), (c['merged'] as List).cast<String>(), reason: e.key);
+      expect(mergeOnline(e.key, google, offline: offline), (c['noList'] as List).cast<String>(), reason: 'no list ${e.key}');
+    }
+  });
+
+  test("Google's first leads unless it adds a long vowel the writer didn't type and isn't a known word", () {
+    bool known(String w) => const {'കാഴ്ചയിൽ', 'പറഞ്ഞത്'}.contains(w);
+    final p = mergeOnline('palanaalalanja', ['പലനാലാളഞ്ഞ', 'പാലനാലാളഞ്ഞ'], known: known);
+    expect(p.take(3), ['പലനാലലഞ്ഞ', 'പലനാലളഞ്ഞ', 'പലനാലാളഞ്ഞ']);
+    expect(mergeOnline('kazhchayil', ['കാഴ്ചയിൽ'], known: known).first, 'കാഴ്ചയിൽ');
+    expect(mergeOnline('paranjathu', ['പറഞ്ഞത്'], known: known).first, 'പറഞ്ഞത്');
+    expect(mergeOnline('palanaalalanja', ['പലനാലാളഞ്ഞ']).first, 'പലനാലാളഞ്ഞ'); // no word list yet
+    expect(mergeOnline('kaLam', ['കാലം'], known: known).first, 'കളം');
+  });
 }

@@ -150,13 +150,14 @@ class Transliterator {
       final j = jsonDecode(r.body) as Map<String, dynamic>;
       final list = ((j['candidates'] as List?) ?? const []).cast<String>();
       if (j['source'] == 'offline') return offline(word); // Google didn't answer: keep the ranked list
-      // Google's ranking first; the offline spellings only fill gaps, never more than [num]
-      // Google ignores case: a word spelt exactly with capitals (kaLam) gets its own reading first,
-      // as on the web (the server does the same since 26 Nov; this covers an older server)
-      final exact = exactReading(word);
-      final out = <String>{?exact, ...list.map((e) => e.trim()).where((e) => e.isNotEmpty), local, ...offline(word)}.take(num).toList();
+      // Google's ranking first; the offline spellings only fill gaps, never more than [num].
+      // A word spelt exactly with capitals (kaLam) gets its own reading first, as on the web. When
+      // Google's first adds a long vowel the writer didn't type and isn't a known word, the writer's
+      // own reading and its closest variants lead (mergeOnline, same as the web)
+      final r0 = _ranker;
+      final out = mergeOnline(word, list, offline: [local, ...offline(word)], known: r0 == null ? null : (w) => r0.rankOf(w) >= 0).take(num).toList();
       if (_cache.length > 400) _cache.clear();
-      _cache['$num/$word'] = out;
+      if (r0 != null) _cache['$num/$word'] = out; // merged again once the word list is ready
       // the writer's own earlier pick beats Google's order
       return withPick(word, out);
     } catch (_) {

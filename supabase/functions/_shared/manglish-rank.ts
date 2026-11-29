@@ -14,7 +14,7 @@
  * Writers invent words, so nothing is forced: when no real word fits closely the plain reading
  * leads, and it always stays in the first six. Capitals, ~ and _ (spelling exactly), Litma's own
  * fixed words (COMMON), pieces of words and anything with digits or punctuation keep today's
- * suggestions. Online, Google's list still comes first; this is the offline list.
+ * suggestions. Online, Google's list still comes first (mergeOnline); this is the offline list.
  *
  * Phone app: lib/core/manglish_rank.dart must give the same answers (test/manglish_rank_vectors.json).
  */
@@ -102,7 +102,7 @@ export function outline(skel: string): string {
 // Manglish → skeleton. First match wins, so longer keys come first; some spellings branch.
 const LAT: [string, string[]][] = [
   ["chh", ["c"]], ["ksh", ["ks"]], ["nch", ["nc"]], ["nth", ["nt"]],
-  ["ng", ["ng", "n"]], ["nk", ["nk"]], ["nj", ["J", "nc"]], ["ny", ["J", "ny"]], ["cch", ["c"]],
+  ["ng", ["ng", "n"]], ["nk", ["nk"]], ["nj", ["J", "nc", "Jj"]], ["ny", ["J", "ny"]], ["cch", ["c"]],
   ["th", ["t"]], ["dh", ["t"]], ["kh", ["k"]], ["gh", ["g"]], ["ch", ["c"]], ["jh", ["j"]],
   ["sh", ["s"]], ["zh", ["z"]], ["ph", ["p"]], ["bh", ["b"]],
   ["aa", ["a"]], ["ee", ["i", "e"]], ["ii", ["i"]], ["oo", ["u", "o"]], ["uu", ["u"]],
@@ -422,4 +422,91 @@ export async function buildManglishRanker(words: string[], pause: () => Promise<
     await pause();
   }
   return makeRanker(idx, () => words.length, ranks);
+}
+
+// ---------------------------------------------------------------- merging Google's list
+
+const LONG_SIGN: Record<string, [string, string]> = { "ാ": ["a", ""], "ീ": ["i", "ി"], "ൂ": ["u", "ു"] };
+const LONG_IND: Record<string, [string, string]> = { "ആ": ["a", "അ"], "ഈ": ["i", "ഇ"], "ഊ": ["u", "ഉ"] };
+const SHORT_Q: Record<string, string> = { "ി": "i", "ു": "u", "ൃ": "ri", "െ": "e", "ൊ": "o", "േ": "e", "ോ": "o", "ൈ": "ai", "ൌ": "au", "ൗ": "au" };
+const IND_Q: Record<string, string> = { "അ": "a", "ഇ": "i", "ഉ": "u", "എ": "e", "ഏ": "e", "ഒ": "o", "ഓ": "o", "ഐ": "ai", "ഔ": "au", "ഋ": "ri" };
+const DIPHTHONG = /^(ai|au|ou|ei|ia|io|iu|ua|ue|ui|eo|ea|oe)$/;
+
+/**
+ * Google's spelling with the vowel lengths the writer typed: a long ാ, ീ or ൂ where the writer typed a
+ * single a, i or u becomes short (palanaalalanja: പലനാലാളഞ്ഞ → പലനാലളഞ്ഞ). Null when it already
+ * has the typed lengths, or when its vowels can't be matched one to one with the typed ones.
+ * Only a, i and u count: writers type e and o for ഏ and ഓ all the time, and Google is right then.
+ */
+export function withTypedLengths(typed: string, ml: string): string | null {
+  const groups = (foldCaps(typed).toLowerCase().match(/[aeiou]+/g) ?? []).map((g) => ({ q: g[0], long: g.length > 1 && !DIPHTHONG.test(g) }));
+  const ch = [...ml.replace(/[‌‍]/g, "")];
+  // where each vowel of the Malayalam word sits: [index of its sign or letter (-1 for the inherent a), quality, long]
+  const vs: { at: number; q: string; long: boolean }[] = [];
+  for (let i = 0; i < ch.length; i++) {
+    const c = ch[i];
+    if (CONS[c]) {
+      const nx = ch[i + 1];
+      if (nx === VIRAMA) {
+        i++;
+        continue;
+      }
+      if (nx && LONG_SIGN[nx]) vs.push({ at: i + 1, q: LONG_SIGN[nx][0], long: true });
+      else if (nx && SHORT_Q[nx]) vs.push({ at: i + 1, q: SHORT_Q[nx], long: false });
+      else vs.push({ at: -1, q: "a", long: false });
+      if (nx && (LONG_SIGN[nx] || SHORT_Q[nx])) i++;
+    } else if (LONG_IND[c]) vs.push({ at: i, q: LONG_IND[c][0], long: true });
+    else if (IND_Q[c]) vs.push({ at: i, q: IND_Q[c], long: false });
+  }
+  // a typed final u or i that the Malayalam spells as ് or leaves out (paranjathu → പറഞ്ഞത്)
+  if (groups.length === vs.length + 1 && !groups[groups.length - 1].long) groups.pop();
+  if (groups.length !== vs.length) return null;
+  let changed = false;
+  for (let k = 0; k < vs.length; k++) {
+    const t = groups[k], v = vs[k];
+    if (!v.long || t.long || t.q !== v.q || v.at < 0) continue;
+    const c = ch[v.at];
+    ch[v.at] = LONG_SIGN[c] ? LONG_SIGN[c][1] : LONG_IND[c][1];
+    changed = true;
+  }
+  return changed ? ch.join("") : null;
+}
+
+/**
+ * The online suggestion list: Google's spellings merged with Litma's.
+ *
+ * Google leads, except (owner, 29 Nov 2026) when its first spelling adds a long vowel the writer
+ * didn't type and isn't a known word (palanaalalanja → പലനാലാളഞ്ഞ, with a ാ never typed). Then the
+ * writer's own reading comes first, then Google's spellings with the typed vowel lengths (they keep
+ * Google's ല/ള, ന/ണ, ര/റ choices: പലനാലളഞ്ഞ) or else a known offline word with those lengths, then
+ * Google's list. A known word Google lengthens
+ * (kazhchayil → കാഴ്ചയിൽ) stays first: on real words Google is right far more often.
+ * Capitals that spell exactly (kaLam) lead as before. `known` says whether a word is in the word
+ * list; without it (list not loaded yet) Google's order is kept.
+ */
+export function mergeOnline(word: string, google: string[], offline: string[] = [], known?: (w: string) => boolean): string[] {
+  const g = google.map((s) => s.trim()).filter(Boolean);
+  const head: string[] = [];
+  const exact = exactReading(word);
+  if (exact) head.push(exact);
+  else if (g.length && known && !Object.prototype.hasOwnProperty.call(COMMON, foldCaps(word))) {
+    const first = g[0];
+    const plain = first.replace(/[‌‍]/g, "");
+    const fixed = withTypedLengths(word, first);
+    if (fixed && !known(plain)) {
+      const own = manglishWord(foldCaps(word));
+      head.push(own);
+      const key = scriptKey(own), lens = scriptLengths(own);
+      for (const s of g) {
+        const t = withTypedLengths(word, s) ?? s.replace(/[‌‍]/g, "");
+        if (head.length < 3 && !head.includes(t) && scriptKey(t) === key && scriptLengths(t) === lens) head.push(t);
+      }
+      // no close spelling from Google: a known word from the offline list with the typed lengths
+      if (head.length === 1) {
+        const v = offline.find((c) => c !== own && known(c) && scriptLengths(c) === lens);
+        if (v) head.push(v);
+      }
+    }
+  }
+  return [...new Set([...head, ...g, ...offline])];
 }

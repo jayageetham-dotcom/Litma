@@ -1031,7 +1031,8 @@
       "notEditable": "This part can be edited on the web or the desktop app.",
       "emptyLong": "Empty pages are discarded when you leave",
       "dirtyShort": "Saved on device · syncing",
-      "savedBrowser": "Saved in this browser"
+      "savedBrowser": "Saved in this browser",
+      "emptyShort": "Empty"
     },
     "settings": {
       "title": "Settings",
@@ -1049,7 +1050,8 @@
       "signOutBody": "Changes still waiting to sync stay on this phone and are sent the next time you sign in.",
       "sync": "Sync",
       "syncAll": "Everything is synced",
-      "syncNow": "Sync now"
+      "syncNow": "Sync now",
+      "themeAuto": "Auto"
     },
     "profile": {
       "edit": "Edit profile",
@@ -1846,8 +1848,8 @@
     "nothingYet": "Nothing written yet",
     "started": "Started {date}",
     "edited": "Edited {date}",
-    "prev": "Earlier journal, {date}",
-    "next": "Later journal, {date}",
+    "prev": "Newer journal, {date}",
+    "next": "Older journal, {date}",
     "first": "This is your first journal",
     "latest": "This is your latest journal",
     "exportDialog": {

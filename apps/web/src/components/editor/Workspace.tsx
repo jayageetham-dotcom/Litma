@@ -63,7 +63,7 @@ import { AIPanel, HistoryPanel, InboxPanel, KeysPanel, OutlinePanel, PagePanel }
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { store } from "@/lib/store";
 import { docClasses, templateFor } from "@/lib/templates";
-import { currentTitle, keepOnClose, sameDay, shortDate } from "@litma/shared/forms";
+import { currentTitle, journalTitle, keepOnClose, sameDay, shortDate } from "@litma/shared/forms";
 import { JournalExport } from "./JournalExport";
 import { listJournals } from "@/lib/journals";
 import { fillCastList } from "@/extensions/drama";
@@ -171,7 +171,8 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
     listJournals()
       .then((list) => {
         const at = list.findIndex((d) => d.id === initial.id);
-        if (live) setNeighbours({ prev: at > 0 ? list[at - 1] : null, next: at >= 0 ? (list[at + 1] ?? null) : null });
+        // the arrows follow the Journals list (newest at the top): ‹ opens the newer journal, › the older (owner, 29 Nov)
+        if (live) setNeighbours({ prev: at >= 0 ? (list[at + 1] ?? null) : null, next: at > 0 ? list[at - 1] : null });
       })
       .catch(() => live && setNeighbours({ prev: null, next: null }));
     return () => {
@@ -700,11 +701,11 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
     { id: "html", label: t("app.chrome.exportHtml"), run: () => exportHTML(currentDoc()) },
   ];
 
-  /** ‹ and › beside a journal's title; disabled (in place) at either end and until the neighbours are known. */
+  /** ‹ (newer) and › (older) beside a journal's title; disabled (in place) at either end and until the neighbours are known. */
   const journalNav = (dir: "prev" | "next") => {
     const other = neighbours ? neighbours[dir] : null;
     const Icon = dir === "prev" ? ChevronLeft : ChevronRight;
-    const label = other ? t(dir === "prev" ? "journals.prev" : "journals.next", { date: shortDate(other.created_at) }) : neighbours ? t(dir === "prev" ? "journals.first" : "journals.latest") : "";
+    const label = other ? t(dir === "prev" ? "journals.prev" : "journals.next", { date: shortDate(other.created_at) }) : neighbours ? t(dir === "prev" ? "journals.latest" : "journals.first") : "";
     return (
       // the tooltip sits on a wrapper, since a disabled button gets no hover
       <span title={label} className="inline-flex shrink-0">
@@ -713,7 +714,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
           className={`btn btn-ghost shrink-0 !p-0 ${phone ? "size-11" : "size-8"} justify-center disabled:!bg-transparent disabled:text-[var(--disabled-ink)] disabled:opacity-55`}
           disabled={!other}
           aria-disabled={!other}
-          aria-label={label || (dir === "prev" ? t("journals.first") : t("journals.latest"))}
+          aria-label={label || (dir === "prev" ? t("journals.latest") : t("journals.first"))}
           onClick={() => other && openJournal(other.id)}
         >
           <Icon size={phone ? 22 : 18} aria-hidden />
@@ -847,6 +848,8 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
             <div className="group/title relative max-w-xl">
             <input
               value={title}
+              // an untitled journal shows its started date, so the title line is never blank (audit W08)
+              placeholder={journal ? journalTitle(initial.created_at) : undefined}
               autoCapitalize={mode === "manglish" ? "off" : "sentences"}
               autoCorrect={mode === "manglish" ? "off" : "on"}
               onFocus={() => {

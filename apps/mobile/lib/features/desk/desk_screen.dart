@@ -677,10 +677,9 @@ class _Header extends ConsumerWidget {
     final trash = tab == DeskTab.trash;
     final books = tab == DeskTab.books;
     final journals = tab == DeskTab.journals;
-    // phones: the Journals heading is 24 px and its line 14 px (owner, 28 Nov: the big title was too big)
-    final phone = MediaQuery.sizeOf(context).width < 768;
+    // every desk tab has the same heading style (owner, 30 Nov)
     final text = Theme.of(context).textTheme;
-    final titleStyle = journals && phone ? TextStyle(fontFamily: LitmaFonts.display, fontFamilyFallback: LitmaFonts.displayFallback, fontSize: 24, fontWeight: FontWeight.w600, height: 1.25, color: c.ink) : text.displaySmall;
+    final titleStyle = text.displaySmall;
     final description = context.t(switch (tab) {
       DeskTab.trash => 'trash.description',
       DeskTab.books => 'books.description',
@@ -693,8 +692,8 @@ class _Header extends ConsumerWidget {
         SwapFade(
           child: Semantics(key: ValueKey(tab), header: true, child: Text(_tabTitle(context, tab), style: titleStyle)),
         ),
-        SizedBox(height: journals && phone ? 4 : 6),
-        Text(description, style: text.bodyMedium?.copyWith(color: c.muted, fontSize: journals && phone ? 14 : null)),
+        const SizedBox(height: 6),
+        Text(description, style: text.bodyMedium?.copyWith(color: c.muted)),
         if (journals && docs != null && docs!.isNotEmpty) ...[
           const SizedBox(height: 14),
           _Stat(icon: LucideIcons.calendar, text: context.t('desk.stats', {'works': context.t('journals.count', {'count': docs!.length}), 'words': context.t('common.words', {'count': words})})),

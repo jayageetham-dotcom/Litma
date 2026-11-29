@@ -498,11 +498,21 @@ $mm: 3.7795275591px;
   }
 
   // Manglish composition & search
+  // the Manglish word being typed: a soft background only (owner, 29 Nov: no dotted underline).
+  // On iOS an IME composition can leave the word in two spans ("paran" + "jathu"); each span drew its
+  // own rounded ends and restarted the dotted line, which showed as a gap inside the word. Joined
+  // pieces now meet square, so the word reads as one run.
   .manglish-composing {
     background: var(--highlight-soft);
-    text-decoration: underline dotted var(--highlight);
-    text-underline-offset: 3px;
     border-radius: 2px;
+  }
+  .manglish-composing:has(+ .manglish-composing) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .manglish-composing + .manglish-composing {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
   }
   .search-hit {
     background: #fdf0b5;
@@ -1041,7 +1051,6 @@ $mm: 3.7795275591px;
   }
   .manglish-composing {
     background: var(--highlight-soft);
-    text-decoration: underline dotted var(--highlight);
   }
 }
 
@@ -1092,8 +1101,18 @@ $mm: 3.7795275591px;
     margin-left: 40%;
   }
 }
-.pageless.tpl-drama .ProseMirror .sp-dialogue {
-  grid-template-columns: 5.5em minmax(0, 1fr);
+// phones: the speaker column takes the name's own width (up to 40%), so a name never breaks inside a word
+// (വേലായുധ / ൻ:); the cast list uses the same first column so both start the text at one line
+.pageless.tpl-drama .ProseMirror {
+  .sp-dialogue,
+  .cast-entry {
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  }
+  .sp-cue,
+  .cast-name {
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
 }
 .pageless.show-metre .ProseMirror [data-aksharas]::after {
   display: none;

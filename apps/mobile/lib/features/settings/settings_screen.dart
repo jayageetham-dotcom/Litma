@@ -70,7 +70,10 @@ class SettingsScreen extends ConsumerWidget {
                       ? context.t('offline.offline')
                       : context.t('offline.pending', {'count': sync.pending})),
               subtitle: sync != null && sync.pending > 0 ? Text(context.t('offline.pending', {'count': sync.pending})) : null,
-              trailing: TextButton(onPressed: services.offline.sync, child: Text(context.t('app.settings.syncNow'))),
+              // narrow phones: an icon, so the status keeps its width (Malayalam was squeezed letter by letter)
+              trailing: MediaQuery.sizeOf(context).width < 400
+                  ? IconButton(tooltip: context.t('app.settings.syncNow'), onPressed: services.offline.sync, icon: Icon(LucideIcons.refreshCw, size: 20, color: c.accent))
+                  : TextButton(onPressed: services.offline.sync, child: Text(context.t('app.settings.syncNow'))),
             ),
           ])),
           item(_Section(context.t('app.settings.appearance'))),
@@ -84,8 +87,19 @@ class SettingsScreen extends ConsumerWidget {
               child: SegmentedButton<ThemeMode>(
                 showSelectedIcon: false,
                 segments: [
-                  // "Same as phone" / "ഫോണിലേതുപോലെ" whole, on two lines if it must (audit P04)
-                  ButtonSegment(value: ThemeMode.system, label: Text(context.t('app.settings.themeSystem'), maxLines: 2, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.15))),
+                  // "Same as phone" / "ഫോണിലേതുപോലെ" whole on one line, a little smaller if it must (audit P04)
+                  // narrow phones use the short "Auto" / "സ്വയം" once the string exists (asked of web-dev)
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        MediaQuery.sizeOf(context).width < 400 && context.t('app.settings.themeAuto') != 'app.settings.themeAuto' ? context.t('app.settings.themeAuto') : context.t('app.settings.themeSystem'),
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ),
+                  ),
                   ButtonSegment(value: ThemeMode.light, label: Text(context.t('app.settings.themeLight'))),
                   ButtonSegment(value: ThemeMode.dark, label: Text(context.t('app.settings.themeDark'))),
                 ],

@@ -5,6 +5,7 @@ import { BookmarkButton, useBookmarks } from "@/components/SavedWords";
 import { InkDots } from "@/components/ui/Skeleton";
 import { track } from "@/lib/analytics";
 import { loadIndex, lookup, manglishCandidates, opposites, typingSuggestions, type LookupResult } from "@/lib/dictionary";
+import { useT } from "@/i18n/react";
 
 /** Malayalam text, with the UI font for any Latin letters (glosses, English words) */
 const ml = { fontFamily: "'Noto Sans Malayalam', var(--font-ui)" } as const;
@@ -119,6 +120,7 @@ export function DictionaryView({
   pickLabel?: string;
   compact?: boolean;
 }) {
+  const t = useT();
   const [q, setQ] = useState(external ?? "");
   const [res, setRes] = useState<LookupResult | null>(null);
   const [opp, setOpp] = useState<{ word: string; gloss?: string }[] | null>(null);
@@ -232,8 +234,8 @@ export function DictionaryView({
         <input
           className={`field ${compact ? "!py-1.5 !pl-9 !text-sm" : "!rounded-2xl !py-3.5 !pl-11 !text-[17px]"}`}
           value={q}
-          placeholder="Malayalam, English or Manglish word"
-          aria-label="Word to look up"
+          placeholder={t("dict.placeholder")}
+          aria-label={t("dict.wordLabel")}
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}

@@ -31,6 +31,8 @@ type Props = {
   disabled?: boolean;
   /** keep the caret in the editor while choosing (toolbar pickers) */
   preventFocusSteal?: boolean;
+  /** what the closed control shows instead of the chosen option's label (a short form on phones) */
+  display?: React.ReactNode;
 };
 
 const textOf = (o: SelectOption) => o.text ?? (typeof o.label === "string" ? o.label : o.value);
@@ -41,7 +43,7 @@ const textOf = (o: SelectOption) => o.text ?? (typeof o.label === "string" ? o.l
  * Keys: ↑/↓ Home/End PageUp/PageDown, Enter/Space choose, Esc/Tab close, type-ahead by letters.
  * The list renders in a portal with fixed positioning so scrolling toolbars and panels never clip it.
  */
-export function Select({ value, onChange, options, label, labelClassName, placeholder, size = "md", className = "", buttonStyle, title, disabled, preventFocusSteal, ...rest }: Props) {
+export function Select({ value, onChange, options, label, labelClassName, placeholder, size = "md", className = "", buttonStyle, title, disabled, preventFocusSteal, display, ...rest }: Props) {
   const id = useId();
   const labelId = `${id}-label`;
   const valueId = `${id}-value`;
@@ -217,7 +219,7 @@ export function Select({ value, onChange, options, label, labelClassName, placeh
         style={{ ...selected?.style, ...buttonStyle }}
       >
         <span id={valueId} className={`min-w-0 truncate ${selected ? "" : "text-muted"}`}>
-          {selected ? selected.label : placeholder ?? "Choose…"}
+          {display ?? (selected ? selected.label : placeholder ?? "Choose…")}
         </span>
         <ChevronDown size={size === "sm" ? 14 : 16} className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>

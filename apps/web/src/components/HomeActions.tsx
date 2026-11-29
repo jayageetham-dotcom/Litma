@@ -31,7 +31,8 @@ function useVisitor(): [State, Profile | null] {
   return [user ? "writer" : "guest", profile];
 }
 
-export function HomeNav() {
+/** `phoneTabs`: the page shows the phone tab bar (MobileNav), so the Desk button would repeat it on phones. */
+export function HomeNav({ phoneTabs = false }: { phoneTabs?: boolean } = {}) {
   const [state, profile] = useVisitor();
   const router = useRouter();
   // If Supabase falls back to the Site URL (redirect URL not allow-listed), a sign-in link
@@ -60,7 +61,7 @@ export function HomeNav() {
   return (
     <>
       <DownloadNavLink />
-      <Link href="/desk/" className="btn btn-primary">
+      <Link href="/desk/" className={`btn btn-primary ${phoneTabs ? "max-md:!hidden" : ""}`}>
         <PenLine size={16} /> <span className="hidden sm:inline">Open desk</span>
         <span className="sm:hidden">Desk</span>
       </Link>

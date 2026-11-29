@@ -7,6 +7,11 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-11-30: Phone layout audit fixes (branch `phone-fixes`)
+
+- Website: every web Blocking and Should-fix item of `docs/work/phone-audit.md` (details in `web.md`). Owner's choices applied: desk Trash as a 44 px bin tab (dictionary Saved the same idea), Manglish word mark soft background only, journal arrows follow the list (‹ newer, › older) on web and phone. New strings `app.settings.themeAuto`, `app.editor.emptyShort` for the phone. Setup guide 10.2 step 4 marked done (certificates revoked, `IOS_PROVISION_PROFILE_BASE64` added).
+- Unverified: iPhone WebKit (sandbox can't download it), cloud mode, desktop app. A desktop Release is needed for the desktop app to get the web changes.
+
 ## 2026-11-29: Journal arrows, phone desk toolbar, iOS signing
 
 - Journal title bar (owner: "why two back buttons?"): ← back to desk stays alone at the left; ‹ › are a pair right after the title (web `Workspace.tsx`, phone `editor_screen.dart`), labels "Earlier journal" / "Later journal" (ml next പിന്നീടുള്ള ജേണൽ), help updated. Website desk on phones: tabs in one segmented track, search shares a row with the sort or Export, a closed tooltip no longer widens the page (owner's screenshot). Branch `journal-arrows`, verifier MERGE.

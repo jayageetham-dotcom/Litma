@@ -53,7 +53,7 @@ export default function DownloadPage() {
 
   return (
     <div className="landing min-h-dvh overflow-x-clip bg-mist">
-      <LandingNav />
+      <LandingNav phoneTabs />
 
       <main>
         {/* ── Hero: the right download for this device ── */}

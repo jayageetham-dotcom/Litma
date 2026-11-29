@@ -264,7 +264,7 @@ function HomeView({ data, go }: { data: HelpData; go: (href: string) => void }) 
             <span className="grid size-6 place-items-center rounded-full bg-lime text-on-pop">
               <LifeBuoy size={13} aria-hidden />
             </span>
-            Litma Help · സഹായം
+            Litma Help · <span className="tracking-normal">സഹായം</span>
           </p>
           <h1 className="mx-auto mt-6 max-w-4xl text-[2.6rem] font-extrabold leading-[1.1] tracking-tight md:text-7xl" style={ml}>
             എന്തു സഹായമാണ് വേണ്ടത്?

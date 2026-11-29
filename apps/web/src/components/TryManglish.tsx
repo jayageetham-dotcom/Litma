@@ -119,7 +119,7 @@ export function TryManglish() {
   }, [hasPop, view.output, view.partial]);
 
   return (
-    <div ref={box} className={`relative ${inView ? "" : "paused"}`}>
+    <div ref={box} className={`relative min-w-0 ${inView ? "" : "paused"}`}>
       {/* two coloured sheets under the card */}
       <div aria-hidden className="absolute inset-0 translate-x-5 translate-y-6 rotate-3 rounded-[2rem] bg-lime" />
       <div aria-hidden className="absolute inset-0 -translate-x-3 translate-y-3 -rotate-2 rounded-[2rem] bg-violet" />

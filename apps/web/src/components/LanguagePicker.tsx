@@ -9,7 +9,7 @@ export function LanguagePicker() {
     <section>
       <h2 className="text-xl font-semibold">{t("settings.language")}</h2>
       <p className="mt-1 text-sm leading-relaxed text-muted">{t("settings.languageHint")}</p>
-      <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label={t("settings.uiLanguage")}>
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="radiogroup" aria-label={t("settings.uiLanguage")}>
         {(Object.keys(LOCALES) as Locale[]).map((code) => {
           const on = code === locale;
           return (
@@ -20,7 +20,7 @@ export function LanguagePicker() {
               aria-checked={on}
               lang={code}
               onClick={() => setLocale(code)}
-              className={`flex min-w-36 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${on ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-surface hover:bg-subtle"}`}
+              className={`flex min-w-0 items-center sm:min-w-36 justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${on ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-surface hover:bg-subtle"}`}
             >
               <span>
                 <span className="block font-semibold">{LOCALES[code].native}</span>

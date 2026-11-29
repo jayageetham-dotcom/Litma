@@ -67,13 +67,13 @@ export function AppHeader({ children }: { children?: React.ReactNode }) {
         </div>
         <div className="flex items-center gap-1">
           <DownloadNavLink className="max-sm:!hidden" />
-          <Link href="/dictionary/" className="btn btn-ghost !px-2.5 text-sm" title={t("nav.dictionaryTitle")}>
+          <Link href="/dictionary/" className="btn btn-ghost !px-2.5 text-sm max-md:size-11 max-md:justify-center" title={t("nav.dictionaryTitle")} aria-label={t("nav.dictionaryTitle")}>
             <BookA size={17} /> <span className="hidden sm:inline">നിഘണ്ടു</span>
           </Link>
-          <ThemeToggle />
+          <ThemeToggle className="max-md:size-11 max-md:justify-center" />
           {store.isCloud() ? (
             <div className="relative" ref={ref}>
-              <button className="ml-1 rounded-full ring-offset-2 ring-offset-canvas hover:ring-2 hover:ring-accent" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t("nav.accountMenu")}>
+              <button className="ml-1 grid place-items-center rounded-full ring-offset-2 ring-offset-canvas hover:ring-2 hover:ring-accent max-md:size-11" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t("nav.accountMenu")}>
                 <Avatar profile={profile} size={34} />
               </button>
               {open && (
@@ -116,7 +116,7 @@ export function AppHeader({ children }: { children?: React.ReactNode }) {
               )}
             </div>
           ) : (
-            <Link href="/settings/" className="btn btn-ghost !p-2" title="Settings" aria-label="Settings">
+            <Link href="/settings/" className="btn btn-ghost !p-2 max-md:size-11 max-md:justify-center" title={t("app.settings.title")} aria-label={t("app.settings.title")}>
               <Settings size={17} />
             </Link>
           )}

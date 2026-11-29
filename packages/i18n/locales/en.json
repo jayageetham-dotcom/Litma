@@ -21,7 +21,10 @@
     "chapters_other": "{count} chapters",
     "justNow": "just now",
     "minAgo": "{n} min ago",
-    "hoursAgo": "{n} h ago"
+    "hoursAgo": "{n} h ago",
+    "search": "Search",
+    "pages_one": "{count} page",
+    "pages_other": "{count} pages"
   },
   "nav": {
     "desk": "Desk",
@@ -61,7 +64,12 @@
       "label": "Sort works",
       "updated": "Last edited",
       "title": "Title",
-      "words": "Longest"
+      "words": "Longest",
+      "short": {
+        "updated": "Edited",
+        "title": "Title",
+        "words": "Length"
+      }
     },
     "all": "All",
     "localMode": "Local mode: your work is saved in this browser only.",
@@ -95,7 +103,9 @@
       "title": "Delete the book “{title}”?",
       "body": "Its covers and front pages go. The works used as chapters stay on your desk.",
       "confirm": "Delete book"
-    }
+    },
+    "emptyTitle": "No books yet",
+    "emptyHint": "Use “New book” to collect chapters from your works."
   },
   "trash": {
     "title": "ചവറ്റുകുട്ട",
@@ -161,7 +171,9 @@
     "askAI": "Ask AI",
     "allFormatting": "All formatting",
     "inbox": "Assistant inbox",
-    "keepSelection": "Your selection is kept while you use the tools."
+    "keepSelection": "Your selection is kept while you use the tools.",
+    "quickFormatting": "Quick formatting",
+    "inputSwitch": "Typing: {mode}. Tap to switch"
   },
   "editorMenu": {
     "label": "Editing menu",
@@ -918,7 +930,15 @@
       }
     },
     "add": "Add",
-    "summaryFallback": "Summary"
+    "summaryFallback": "Summary",
+    "panel": {
+      "open": "Open Story World",
+      "none": "None yet. Add them in Story World.",
+      "insert": "Insert name",
+      "inScript": "in the script",
+      "notes": "കുറിപ്പ് · Quick notes",
+      "notesHint": "Plot points, reminders…"
+    }
   },
   "offline": {
     "offline": "Offline. Your writing is saved on this device.",
@@ -1008,7 +1028,11 @@
       "dialogue": "Dialogue",
       "minRead": "{n} min read",
       "moveToTrash": "Move to trash",
-      "notEditable": "This part can be edited on the web or the desktop app."
+      "notEditable": "This part can be edited on the web or the desktop app.",
+      "emptyLong": "Empty pages are discarded when you leave",
+      "dirtyShort": "Saved on device · syncing",
+      "savedBrowser": "Saved in this browser",
+      "emptyShort": "Empty"
     },
     "settings": {
       "title": "Settings",
@@ -1026,7 +1050,8 @@
       "signOutBody": "Changes still waiting to sync stay on this phone and are sent the next time you sign in.",
       "sync": "Sync",
       "syncAll": "Everything is synced",
-      "syncNow": "Sync now"
+      "syncNow": "Sync now",
+      "themeAuto": "Auto"
     },
     "profile": {
       "edit": "Edit profile",
@@ -1230,6 +1255,62 @@
       "deselectAll": "Deselect all",
       "start": "Start of selection",
       "end": "End of selection"
+    },
+    "chrome": {
+      "backToDesk": "Back to desk",
+      "title": "Title",
+      "shortcuts": "Keyboard shortcuts",
+      "focusMode": "Focus mode",
+      "more": "More",
+      "panels": "Panels",
+      "writingTools": "Writing tools",
+      "export": "Export",
+      "share": "Share",
+      "theme": "Theme",
+      "reader": "Reader",
+      "readerView": "Open reader view",
+      "outlineHint": "Chapters and headings",
+      "typewriter": "Typewriter scrolling",
+      "typewriterHint": "While you type, keep the line you are writing in the middle of the screen",
+      "exportPdf": "PDF, print-ready pages",
+      "quickPrint": "Quick print",
+      "exportWord": "Word (.docx)",
+      "exportMd": "Markdown (.md)",
+      "exportTxt": "Plain text (.txt)",
+      "exportHtml": "Web page (.html)"
+    },
+    "tiles": {
+      "ai": "AI",
+      "dict": "Dictionary",
+      "saved": "Saved",
+      "rhyme": "Rhymes",
+      "check": "Check",
+      "read": "Listen",
+      "goals": "Goals",
+      "inbox": "Inbox",
+      "story": "Story",
+      "history": "History",
+      "keys": "Keyboard",
+      "page": "Page",
+      "find": "Find",
+      "typewriter": "Typewriter",
+      "focus": "Focus",
+      "format": "Format",
+      "contents": "Contents"
+    },
+    "panels": {
+      "ai": "AI companion",
+      "dict": "Dictionary & thesaurus",
+      "saved": "Saved words",
+      "rhyme": "Rhymes (പ്രാസം)",
+      "check": "Spelling and grammar",
+      "read": "Read aloud",
+      "goals": "Goal and timer",
+      "inbox": "Assistant inbox (MCP)",
+      "story": "Story World",
+      "history": "Version history",
+      "keys": "Malayalam keyboard",
+      "page": "Page & type"
     }
   },
   "legal": {
@@ -1431,7 +1512,8 @@
       "doneBody_other": "You wrote {count} words in {minutes} minutes.",
       "again": "Another {minutes} minutes",
       "finish": "Done",
-      "notifyBody": "Your {minutes} minutes are up. See how many words came."
+      "notifyBody": "Your {minutes} minutes are up. See how many words came.",
+      "unit": "Minutes"
     },
     "reminder": {
       "heading": "Daily reminder",
@@ -1766,8 +1848,8 @@
     "nothingYet": "Nothing written yet",
     "started": "Started {date}",
     "edited": "Edited {date}",
-    "prev": "Earlier journal, {date}",
-    "next": "Later journal, {date}",
+    "prev": "Newer journal, {date}",
+    "next": "Older journal, {date}",
     "first": "This is your first journal",
     "latest": "This is your latest journal",
     "exportDialog": {
@@ -1793,5 +1875,34 @@
       "notOnDevice": "{count} journals aren't on this device yet. Connect to the internet to include them.",
       "private": "Journals stay private to you. They can't be shared by link."
     }
+  },
+  "dict": {
+    "placeholder": "Word in Malayalam, English or Manglish",
+    "wordLabel": "Word to look up",
+    "panelHint": "Select a word in your text, or type one.",
+    "panelShortcut": "Ctrl/⌘+Shift+L opens this panel."
+  },
+  "theme": {
+    "day": "Day desk",
+    "night": "Night desk",
+    "toggle": "Toggle dark mode"
+  },
+  "book": {
+    "title": "Book title",
+    "details": "Details",
+    "exportPdf": "Preview and export PDF",
+    "preview": "Preview & export",
+    "contents": "Book contents",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove from book",
+    "choosePage": "Choose a page from the contents, or add one.",
+    "sections": "Book sections",
+    "addTitle": "Add to book",
+    "addDocs": "Documents as chapters",
+    "addDocsHint": "Pick works from your desk",
+    "partHint": "Groups chapters",
+    "customPage": "Custom page",
+    "customPageHint": "Any heading and text"
   }
 }

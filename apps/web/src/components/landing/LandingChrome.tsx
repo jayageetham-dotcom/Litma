@@ -14,7 +14,7 @@ const NAV = [
  * Floating pill nav for the public pages (home, download). `right` replaces the
  * session-aware buttons, e.g. on sign-in and sign-up screens.
  */
-export function LandingNav({ right, links = true }: { right?: React.ReactNode; links?: boolean }) {
+export function LandingNav({ right, links = true, phoneTabs = false }: { right?: React.ReactNode; links?: boolean; phoneTabs?: boolean }) {
   return (
     <header className="fixed inset-x-0 top-0 z-40 pt-[calc(env(safe-area-inset-top)+0.75rem)] sm:pt-[calc(env(safe-area-inset-top)+1rem)]">
       {/* same width and side padding as the page content (max-w-7xl, px-5 / md:px-10), so the pill lines up with the text below */}
@@ -30,7 +30,7 @@ export function LandingNav({ right, links = true }: { right?: React.ReactNode; l
             ))}
           </div>
         )}
-        <div className="flex items-center gap-1 sm:gap-1.5">{right ?? <HomeNav />}</div>
+        <div className="flex items-center gap-1 sm:gap-1.5">{right ?? <HomeNav phoneTabs={phoneTabs} />}</div>
       </nav>
       </div>
     </header>

@@ -504,22 +504,28 @@ export function MobileFormatStrip({
     </button>
   );
   return (
-    <div className="no-print flex items-center gap-0.5 border-t border-line bg-paper px-1.5 py-1" role="toolbar" aria-label="Quick formatting">
+    <div className="no-print flex items-center gap-0.5 border-t border-line bg-paper px-1.5 py-1" role="toolbar" aria-label={t("mobile.quickFormatting")}>
       <button
         type="button"
         onPointerDown={keep}
         onMouseDown={keep}
         onClick={() => onMode(next[mode])}
         className="h-9 shrink-0 rounded-lg bg-accent-soft px-2.5 text-[12.5px] font-semibold text-accent"
-        aria-label={`Input: ${label[mode]}. Tap to switch`}
+        aria-label={t("mobile.inputSwitch", { mode: label[mode] })}
       >
         {label[mode]}
       </button>
-      <div ref={scroller} onScroll={(ev) => (stripScroll = ev.currentTarget.scrollLeft)} className="scrollbar-none flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
-        <B t="Undo" on={() => undoAll(e)} dis={!canUndoAll(e)}>
+      <div
+        ref={scroller}
+        onScroll={(ev) => (stripScroll = ev.currentTarget.scrollLeft)}
+        className="scrollbar-none flex min-w-[132px] flex-1 items-center gap-0.5 overflow-x-auto pr-3"
+        // a soft fade on the right edge shows that more buttons are there
+        style={{ maskImage: "linear-gradient(to right, #000 85%, transparent)", WebkitMaskImage: "linear-gradient(to right, #000 85%, transparent)" }}
+      >
+        <B t={t("app.editor.undo")} on={() => undoAll(e)} dis={!canUndoAll(e)}>
           <Undo2 size={18} />
         </B>
-        <B t="Redo" on={() => redoAll(e)} dis={!canRedoAll(e)}>
+        <B t={t("app.editor.redo")} on={() => redoAll(e)} dis={!canRedoAll(e)}>
           <Redo2 size={18} />
         </B>
         {usesDialogue
@@ -539,40 +545,41 @@ export function MobileFormatStrip({
             <CalendarPlus size={18} />
           </B>
         )}
-        <B t="Bold" on={() => chain().toggleSmartBold().run()} act={boldIsOn(e)}>
+        <B t={t("app.editor.bold")} on={() => chain().toggleSmartBold().run()} act={boldIsOn(e)}>
           <Bold size={18} />
         </B>
-        <B t="Italic" on={() => chain().toggleItalic().run()} act={e.isActive("italic")}>
+        <B t={t("app.editor.italic")} on={() => chain().toggleItalic().run()} act={e.isActive("italic")}>
           <Italic size={18} />
         </B>
-        <B t="Underline" on={() => chain().toggleUnderline().run()} act={e.isActive("underline")}>
+        <B t={t("app.editor.underline")} on={() => chain().toggleUnderline().run()} act={e.isActive("underline")}>
           <UIcon size={18} />
         </B>
         {!template.screenplay && (
-          <B t="Bulleted list" on={() => chain().toggleBulletList().run()} act={e.isActive("bulletList")}>
+          <B t={t("app.format.bullet")} on={() => chain().toggleBulletList().run()} act={e.isActive("bulletList")}>
             <List size={18} />
           </B>
         )}
-      </div>
-      <span className="mx-0.5 h-6 w-px shrink-0 bg-line" aria-hidden />
-      <B t={t("mobile.lookUp")} on={onLookUp}>
-        <BookA size={18} />
-      </B>
-      <B t={t("mobile.askAI")} on={onAskAI}>
-        <Sparkles size={18} />
-      </B>
-      {onInbox && (
-        <B t={t("mobile.inbox")} on={onInbox}>
-          <span className="relative">
-            <Inbox size={18} />
-            {inboxCount > 0 && (
-              <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-highlight px-1 text-[10px] font-bold leading-none text-white" aria-hidden>
-                {inboxCount > 9 ? "9+" : inboxCount}
-              </span>
-            )}
-          </span>
+        {/* Look up, Ask AI and Inbox scroll with the rest, so the formatting buttons always have room (audit W07) */}
+        <span className="mx-0.5 h-6 w-px shrink-0 bg-line" aria-hidden />
+        <B t={t("mobile.lookUp")} on={onLookUp}>
+          <BookA size={18} />
         </B>
-      )}
+        <B t={t("mobile.askAI")} on={onAskAI}>
+          <Sparkles size={18} />
+        </B>
+        {onInbox && (
+          <B t={t("mobile.inbox")} on={onInbox}>
+            <span className="relative">
+              <Inbox size={18} />
+              {inboxCount > 0 && (
+                <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-highlight px-1 text-[10px] font-bold leading-none text-white" aria-hidden>
+                  {inboxCount > 9 ? "9+" : inboxCount}
+                </span>
+              )}
+            </span>
+          </B>
+        )}
+      </div>
       <B t={t("mobile.allFormatting")} on={onMore}>
         <Type size={18} />
       </B>

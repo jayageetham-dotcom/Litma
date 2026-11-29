@@ -755,7 +755,7 @@ class _Tabs extends StatelessWidget {
       final p = TextPainter(text: TextSpan(text: label, style: style(true)), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
       final w = p.width;
       p.dispose();
-      return (w + 16).round();
+      return (w + 10).round();
     }
 
     final ml = I18n.of(context).locale == 'ml';
@@ -777,7 +777,7 @@ class _Tabs extends StatelessWidget {
             child: AnimatedContainer(
               duration: Motion.of(context, Motion.fast),
               margin: const EdgeInsets.all(2),
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 3),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: on ? (context.isDark ? Color.lerp(c.subtle, c.ink, 0.12) : c.surface) : c.subtle.withValues(alpha: 0),
@@ -815,7 +815,7 @@ class _Tabs extends StatelessWidget {
         Tooltip(
           message: trash,
           child: SizedBox(
-            width: 48,
+            width: 44,
             child: segment(DeskTab.trash, Icon(LucideIcons.trash2, size: 19, color: tab == DeskTab.trash ? c.ink : c.muted), label: trash),
           ),
         ),

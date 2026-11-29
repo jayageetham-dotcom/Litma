@@ -292,7 +292,8 @@ class GroupRow extends StatelessWidget {
     if ((group.type == 'dialogue' || group.type == 'castEntry') && kids.length == 2 && kids.every((k) => k is TextBlock)) {
       final first = kids[0] as TextBlock, second = kids[1] as TextBlock;
       final drama = kind == DocKind.drama;
-      final leftFlex = group.type == 'castEntry' ? 28 : (drama ? 0 : 34);
+      // a play's speaker and cast names take their own width (0 = fit the name, up to 40%)
+      final leftFlex = drama ? 0 : (group.type == 'castEntry' ? 28 : 34);
       return Padding(
         padding: EdgeInsets.only(bottom: em * (drama ? 0.7 : 0.9)),
         // a play's speaker column is as wide as the name, at most 40% of the line, so a name like

@@ -19,3 +19,7 @@ Report: what passed, every failure with exact steps or input, and what you could
 - Write your hand-over into your own section of that file before you finish, so the next agent can act on it without asking (files, functions, tests, exact failing inputs, screenshot paths).
 - If you disagree with the spec, a decision or another role's work, don't silently do it your way: add a line under **Questions** (`→ designer: …`) and say so in your reply. Build on what others found; don't redo it.
 - When you get findings back (design review, test failures, verifier blocks), fix or answer every one and mark its status in the work file.
+
+## Phones (owner, 29 Nov 2026)
+- Every UI test round runs in **both** Chromium and **WebKit with an iPhone profile** (`devices['iPhone 13']`; iPhone Chrome and Safari are both WebKit), at 320 px in **Malayalam** as well as 390 and 1440. Measure rows, not only the page: controls meant to share a row have the same top, nothing is clipped inside its box, phone targets are 44 px.
+- Typing tests cover the **online** Manglish path too (Google suggestions mocked or recorded), not only the offline ranker: the strip's first chips must contain the writer's own reading.

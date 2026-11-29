@@ -34,7 +34,10 @@ export function DictionaryPanel({ editor, onSaved }: { editor: Editor; onSaved?:
           <ChevronRight size={15} className="ml-auto text-muted" aria-hidden />
         </button>
       )}
-      <p className="mb-3 text-xs text-muted">Select a word in your text, or type one. Ctrl/⌘+Shift+L opens this panel.</p>
+      <p className="mb-3 text-xs text-muted">
+        {t("dict.panelHint")}
+        <span className="[@media(hover:none)]:hidden"> {t("dict.panelShortcut")}</span>
+      </p>
       <DictionaryView
         compact
         query={word}

@@ -136,7 +136,7 @@ A new journal you leave without writing anything is removed, like any other empt
 
 ### Move between journals
 
-In a journal, the arrows on each side of the title open the journal you started before (‹) and after (›) it. Your writing is saved first. Under the title you see when the journal was started and last edited. At your first or latest journal that arrow is greyed out.
+In a journal, the pair of arrows right after the title (before **Export**) moves through your journals in the same order as the Journals tab, newest at the top: ‹ (**Newer journal**) opens the one above it in the list, › (**Older journal**) the one below it. Your writing is saved first. Under the title you see when the journal was started and last edited. In your latest journal ‹ is greyed out, and in your first journal › is.
 
 ## Export your journals {#export-journals}
 

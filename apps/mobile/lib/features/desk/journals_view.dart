@@ -115,6 +115,8 @@ class JournalCard extends StatelessWidget {
     final c = context.c;
     final f = journalFace(doc);
     final edited = sameDay(doc.createdAt, doc.updatedAt) ? null : context.t('journals.edited', {'date': shortDate(doc.updatedAt, now)});
+    // below 360 px a pencil stands for "Edited", so the date isn't cut
+    final narrow = MediaQuery.sizeOf(context).width < 360;
     final small = Theme.of(context).textTheme.labelSmall;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -142,7 +144,20 @@ class JournalCard extends StatelessWidget {
         Row(children: [
           Text(context.t('common.words', {'count': doc.wordCount}), style: small),
           const Spacer(),
-          if (edited != null) Flexible(child: Text(edited, maxLines: 1, overflow: TextOverflow.ellipsis, style: small)),
+          if (edited != null)
+            Flexible(
+              child: narrow
+                  ? Semantics(
+                      label: edited,
+                      excludeSemantics: true,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(LucideIcons.pencilLine, size: 12, color: small?.color ?? c.muted),
+                        const SizedBox(width: 3),
+                        Flexible(child: Text(shortDate(doc.updatedAt, now), maxLines: 1, overflow: TextOverflow.ellipsis, style: small)),
+                      ]),
+                    )
+                  : Text(edited, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+            ),
         ]),
       ]),
     );

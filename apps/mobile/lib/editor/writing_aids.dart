@@ -10,7 +10,6 @@ import 'package:share_plus/share_plus.dart';
 import '../app/providers.dart';
 import '../core/i18n.dart';
 import '../core/manglish.dart';
-import '../core/manglish_rank.dart';
 import '../core/metre.dart';
 import '../core/speech.dart';
 import '../core/theme.dart';
@@ -19,6 +18,7 @@ import '../data/analytics.dart';
 import '../data/goals.dart';
 import '../data/rhyme.dart';
 import '../data/spell.dart';
+import '../data/spell_words.dart' show plainWord;
 import '../features/goals/goals_screen.dart';
 import 'document.dart';
 import 'session.dart';
@@ -248,58 +248,69 @@ class _RhymeFinderViewState extends ConsumerState<RhymeFinderView> {
 
 // ── Spelling and grammar ──
 
-const _myWordsKey = 'litma:my-words';
 const _unknownKey = 'litma:spell-unknown';
 const _marksKey = 'litma:spell-marks';
 
+/// Words the check never marks: the writer's own words (with the account), the words of their
+/// other works, and the work's Story World names. Same as the web's `blockChecker`.
+Set<String> _knownWords(Services services) => {...services.myWords.words, ...services.myWords.learned, ...services.transliterator.storyWords};
+
+/// The check for one line, with the words the writer knows and the common words (once loaded).
+Future<List<SpellIssue>> _checkLine(Services services, String text, {required bool unknown, required Set<String> known}) async => [
+      for (final i in await services.speller.check(text, unknown: unknown, mine: known, engine: services.spellEngine.call, common: services.transliterator.common))
+        if (!known.contains(plainWord(i.text))) i,
+    ];
+
 /// Spelling marks in the text (on by default, per device, like the web's "Mark spelling in the
 /// text"): wavy lines under broken letters, misspellings and likely typos, with suggestions above
-/// the keyboard when the cursor is in a marked word. Call again after a setting or kept word changes.
+/// the keyboard when the cursor is in a marked word. Call again after a setting or the writer's
+/// words change.
 void setupSpellMarks(WidgetRef ref, EditorSession s) {
   final services = ref.read(servicesProvider);
   final p = services.prefs;
   if (p.getBool(_marksKey) ?? true) {
     final unknown = p.getBool(_unknownKey) ?? false;
-    // kept words, and the work's Story World names (the writer's own words)
-    final mine = {...(p.getStringList(_myWordsKey) ?? const []), ...services.transliterator.storyWords};
-    // the offline word list ranks the fixes and catches typos the engine has nothing for; until it
-    // has loaded the check runs without it, and checks again once it is there
-    Future<List<SpellIssue>> Function(String) make(ManglishRanker? r) => (text) => services.speller.check(text,
-        unknown: unknown, mine: mine, engine: services.spellEngine.call, rankFixes: r?.rankFixes, closeWords: r?.closeWords);
-    s.spellCheck = make(services.transliterator.ranker);
-    if (services.transliterator.ranker == null) {
-      services.transliterator.wordsReady().then((_) {
-        final r = services.transliterator.ranker;
-        if (r == null || s.spellCheck == null) return;
-        s.spellCheck = make(r);
-        s.recheckSpelling();
-      });
+    Future<List<SpellIssue>> Function(String) make() {
+      final known = _knownWords(services);
+      return (text) => _checkLine(services, text, unknown: unknown, known: known);
     }
+
+    s.spellCheck = make();
+    final before = _knownWords(services).length;
+    final hadCommon = services.transliterator.common != null;
+    // the common words, the account's words and the other works' words arrive later: check again
+    // once they are there (until the common words load only broken letters and listed misspellings
+    // are marked)
+    Future.wait([services.transliterator.wordsReady(), services.myWords.load(), services.myWords.learnFrom(s.doc.id)]).then((_) {
+      if (s.spellCheck == null) return;
+      if (hadCommon && _knownWords(services).length == before) return;
+      s.spellCheck = make();
+      s.recheckSpelling();
+    }).catchError((_) {});
   } else {
     s.spellCheck = null;
   }
   s.recheckSpelling();
 }
 
-/// Undo of a Keep: the word is marked again where it is unknown.
-Future<void> unkeepSpellingWord(WidgetRef ref, EditorSession s, String word) async {
-  final p = ref.read(servicesProvider).prefs;
-  final mine = (p.getStringList(_myWordsKey) ?? const []).toList();
-  if (!mine.remove(word)) return;
-  await p.setStringList(_myWordsKey, mine);
+/// Undo of "Add to my words": the word is marked again where it is a likely typo.
+Future<void> removeSpellingWord(WidgetRef ref, EditorSession s, String word) async {
+  await ref.read(servicesProvider).myWords.remove(word);
   setupSpellMarks(ref, s);
 }
 
-/// "Keep": the word is never marked again on this device.
-Future<void> keepSpellingWord(WidgetRef ref, EditorSession s, String word, {bool record = true}) async {
-  final p = ref.read(servicesProvider).prefs;
-  final mine = (p.getStringList(_myWordsKey) ?? const []).toList();
-  if (mine.contains(word)) return;
-  // undo takes a Keep back (redo keeps it again)
-  if (record) s.recordSpellAct(() => unawaited(unkeepSpellingWord(ref, s, word)), () => unawaited(keepSpellingWord(ref, s, word, record: false)));
-  mine.add(word);
-  await p.setStringList(_myWordsKey, mine.length > 5000 ? mine.sublist(mine.length - 5000) : mine);
+/// "Add to my words": the word is never marked again, on any of the writer's devices. False when
+/// it was already one of their words.
+Future<bool> addSpellingWord(WidgetRef ref, EditorSession s, String word, {bool record = true}) async {
+  final my = ref.read(servicesProvider).myWords;
+  final w = plainWord(word);
+  if (w.isEmpty || my.words.contains(w)) return false;
+  // undo takes it back (redo adds it again)
+  if (record) s.recordSpellAct(() => unawaited(removeSpellingWord(ref, s, w)), () => unawaited(addSpellingWord(ref, s, w, record: false)));
+  s.hideSpellMarks(word);
+  await my.add(w);
   setupSpellMarks(ref, s);
+  return true;
 }
 
 Future<void> showCheckSheet(BuildContext context, WidgetRef ref, EditorSession s) => _sheet(context, _CheckSheet(session: s));
@@ -322,7 +333,6 @@ class _CheckSheetState extends ConsumerState<_CheckSheet> {
   List<_Found>? _found;
   late bool _unknown;
   late bool _marks;
-  late Set<String> _mine;
 
   @override
   void initState() {
@@ -330,7 +340,6 @@ class _CheckSheetState extends ConsumerState<_CheckSheet> {
     final p = ref.read(servicesProvider).prefs;
     _unknown = p.getBool(_unknownKey) ?? false;
     _marks = p.getBool(_marksKey) ?? true;
-    _mine = (p.getStringList(_myWordsKey) ?? const []).toSet();
     _check();
   }
 
@@ -338,9 +347,9 @@ class _CheckSheetState extends ConsumerState<_CheckSheet> {
     setState(() => _found = null);
     final services = ref.read(servicesProvider);
     final out = <_Found>[];
+    final known = _knownWords(services);
     for (final l in widget.session.lines) {
-      final r = services.transliterator.ranker;
-      for (final i in await services.speller.check(l.text, unknown: _unknown, mine: _mine, engine: services.spellEngine.call, rankFixes: r?.rankFixes, closeWords: r?.closeWords)) {
+      for (final i in await _checkLine(services, l.text, unknown: _unknown, known: known)) {
         if (widget.session.isSpellIgnored(i.text)) continue;
         out.add(_Found(l, i));
       }
@@ -355,9 +364,8 @@ class _CheckSheetState extends ConsumerState<_CheckSheet> {
     _check();
   }
 
-  Future<void> _keep(String word) async {
-    _mine.add(word);
-    await keepSpellingWord(ref, widget.session, word);
+  Future<void> _add(String word) async {
+    await addSpellingWord(ref, widget.session, word);
     _check();
   }
 
@@ -382,7 +390,7 @@ class _CheckSheetState extends ConsumerState<_CheckSheet> {
         contentPadding: EdgeInsets.zero,
         value: _unknown,
         title: Text(context.t('check.unknown')),
-        subtitle: Text(context.t('check.unknownHint')),
+        subtitle: Text(context.t(_unknown ? 'check.quietHint' : 'check.quietOff')),
         onChanged: (v) async {
           await ref.read(servicesProvider).prefs.setBool(_unknownKey, v);
           setState(() => _unknown = v);
@@ -432,7 +440,7 @@ class _CheckSheetState extends ConsumerState<_CheckSheet> {
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 for (final x in f.issue.fix) ActionChip(label: Text(x, style: _ml.copyWith(fontSize: 14)), onPressed: () => _fix(f, x)),
-                if (f.issue.kind != SpellKind.unicode) TextButton(onPressed: () => _keep(f.issue.text), child: Text(context.t('check.keep'))),
+                if (f.issue.kind != SpellKind.unicode) TextButton(onPressed: () => _add(f.issue.text), child: Text(context.t('check.addMine'))),
               ]),
             ]),
           ),

@@ -15,6 +15,35 @@ the code, and what is still unverified.
 - 2.1: the reviewer account `jagath.gj+reviewer@gmail.com` no longer exists in `auth.users` (checked 30 Nov; most likely deleted by a reviewer testing Delete account). Owner recreates it; reply to App Review asks them to use a fresh sign-up for the deletion test.
 - Checked: desktop and web `tsc --noEmit`. Not run: `npm run build`, a packaged MAS build, real Apple sign-in. Needs a Release (desktop store build) for the Mac App Store.
 
+## 2026-11-30: Quiet spelling check (branch `spell-quiet`)
+
+- Owner (29 Nov): stop underlining correct and joined words. Web, desktop, phone and MCP `check_spelling` now mark only likely typos: a word nobody knows, not a compound of known parts, one small edit from a common word, with that word first (`packages/shared/src/spell-words.ts` + `spell.ts`; phone `lib/data/spell_words.dart` + `spell.dart`, same answers checked by `test/spell_words_vectors.json`). Words in the writer's other works and Story World count as known. One "Add to my words" (with the account, `profiles.preferences.myWords`) replaces Ignore/Keep everywhere; old ignored words are still read.
+- Unverified: on a real phone (account sync of my words, Undo note, load time of the common words). Needs a desktop Release and a phone store build.
+
+## 2026-11-30: Manglish nj and Google's added vowels (branch `manglish-nj`)
+
+- nj after a vowel reads ഞ്ഞ (paranju, kanji, manjal), word-initial nj stays ഞ (njaan), web + phone + MCP fallback (shared `manglish.ts`, Dart port). Online lists: when Google's first adds a long vowel the writer didn't type and isn't a known word, the writer's reading and its close variants lead (`mergeOnline`, web ManglishPopup, phone `Transliterator.candidates`); known words keep Google first. Gap between n and j while typing: the journal font Gayathri's Latin "j", not the engine (details in `web.md`). Help `02-typing.md` tip mentions nj.
+- Unverified: WebKit (can't be downloaded here), Google's live answers (not reachable from the sandbox; the merge was measured on the lab's saved Google answers), real phone. Website gets it on merge; desktop needs a Release, phone a store build.
+
+## 2026-11-30: Phone layout audit fixes (branch `phone-fixes`)
+
+- Website: every web Blocking and Should-fix item of `docs/work/phone-audit.md` (details in `web.md`). Owner's choices applied: desk Trash as a 44 px bin tab (dictionary Saved the same idea), Manglish word mark soft background only, journal arrows follow the list (‹ newer, › older) on web and phone. New strings `app.settings.themeAuto`, `app.editor.emptyShort` for the phone. Setup guide 10.2 step 4 marked done (certificates revoked, `IOS_PROVISION_PROFILE_BASE64` added).
+- Unverified: iPhone WebKit (sandbox can't download it), cloud mode, desktop app. A desktop Release is needed for the desktop app to get the web changes.
+
+## 2026-11-29: Journal arrows, phone desk toolbar, iOS signing
+
+- Journal title bar (owner: "why two back buttons?"): ← back to desk stays alone at the left; ‹ › are a pair right after the title (web `Workspace.tsx`, phone `editor_screen.dart`), labels "Earlier journal" / "Later journal" (ml next പിന്നീടുള്ള ജേണൽ), help updated. Website desk on phones: tabs in one segmented track, search shares a row with the sort or Export, a closed tooltip no longer widens the page (owner's screenshot). Branch `journal-arrows`, verifier MERGE.
+- iOS release signing (Release #44's iOS job hit Apple's certificate limit): `mobile-release.yml` signs with the Apple Distribution .p12 (`MAS_CSC_LINK`) in a temporary keychain and the new secret `IOS_PROVISION_PROFILE_BASE64` via a Runner-only xcconfig; without the secret it keeps the old automatic path with a warning. Branch `ios-signing`, verifier MERGE (read-only review, not run on a Mac yet).
+- Owner, before the next Release: revoke old Apple Development certificates (keep Apple Distribution, Mac Installer Distribution, Developer ID Application); add `IOS_PROVISION_PROFILE_BASE64` (setup guide 10.2 step 4). Then Release: watch the iOS log for "Created certificate" / "maximum number".
+
+## 2026-11-28 (evening): Release #44 and a help fix
+
+- Website after the Journals merge checked live (build `0.7.34+ff68af7`, guide `/help/journals/`). Fixed `04-writing-types.md`: "Export your journals" was a `###` heading showing its raw `{#export-journals}`; it is now its own guide (`/help/export-journals/`, the links from the sharing and export guides open it). Pushed to main as `7a58ede`.
+- Release #44 started by the lead from the owner's signed-in GitHub in the Claude app's browser (owner's go-ahead, 28 Nov): patch → v0.7.35, no notes, desktop + desktop stores + phone. Not checked here: the live site signed in (the built-in browser has no Litma sign-in), a real phone, Word itself.
+
+## 29 Nov 2026
+- Web: desk tabs, search and sort laid out right on phones (PR #25, then replaced by the phone-fixes branch's version of the same row when it was merged).
+
 ## 2026-11-28: Journals (branch `journals`)
 
 - Owner's plan: a Journals tab on the desk, ‹ › between journals, Export of one or all journals, no share link. Shared contract in `packages/shared/src/forms.ts` (fixed Malayalam month/weekday tables; `todayLine` no longer uses ICU, so web and phone write the same dateline; `journalDay`, `shortDate`, `monthLine`, `journalTitle`, `sameDay`, `isUntitledJournal`, `isDateLine`, `journalPreview`; `keepOnClose` takes `createdAt`). Cases: `scripts/journal-lab/journal-check.ts` (run in two time zones).
@@ -259,6 +288,7 @@ App Store Connect app made (Apple ID 6834719757, 13+); listing and iPhone screen
 ## Open items
 
 - Mac App Store (30 Nov): Apple web sign-in setup (owner), recreate the reviewer account, Release, then reply to App Review and resubmit. Sign in with Apple on the website not yet tried end to end.
+- Manglish (30 Nov): the composing word shows a gap between n and j in the Gayathri journal font (its Latin j); decide whether the mark uses a Latin font. Owner to try palanaalalanja-type words online on the phone.
 - Journals (28 Nov): not yet seen in cloud mode (listing `text`, "not on this device" export box), MCP not run on Deno, no real phone, phone/web .docx not opened in Word itself (LibreOffice opens them). A journal titled in one time zone and opened in another shows its date as a real title (tester note 7). Old phone apps that shared a journal while offline are now refused by the server; later offline edits to that journal stay in that device's failed outbox (note 12). Title box stays editable while ‹ › waits for a save.
 - Keyboard: Android and iOS projects in `apps/keyboard` (Swift/Kotlin Manglish ranker ports with the shared vector tests), handwriting prototype (ML Kit Malayalam model: availability, quality, iOS keyboard memory), `keyboard-release.yml` for store builds, bundle ids.
 - Make `deploy.yml` call `engine-data.yml` instead of building the word list inline (needs a watched deploy).

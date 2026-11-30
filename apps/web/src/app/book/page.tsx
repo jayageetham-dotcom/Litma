@@ -18,7 +18,7 @@ import { MiniEditor } from "@/components/book/MiniEditor";
 import { ScriptField } from "@/components/ScriptField";
 import { COVER_ART, CoverArtSvg, coverArtId } from "@/components/art/CoverArt";
 import { AVATAR_CHOICES, AVATAR_IMAGES, AvatarArt } from "@/components/art/Avatars";
-import { useT } from "@/i18n/react";
+import { useI18n, useT } from "@/i18n/react";
 import type { MessageKey } from "@litma/i18n";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { Book, BookCover, BookItem, BookSettings, CoverOffset, LitmaDoc } from "@/lib/types";
@@ -26,11 +26,13 @@ import type { Book, BookCover, BookItem, BookSettings, CoverOffset, LitmaDoc } f
 const uid = () => Math.random().toString(36).slice(2, 10);
 const ml = { fontFamily: "'Noto Sans Malayalam'" } as const;
 
-const TEXT_PAGES = ["ആമുഖം · Introduction", "മുഖവുര · Preface", "അവതാരിക · Foreword", "നന്ദി · Acknowledgements", "പിൻകുറിപ്പ് · Afterword", "എഴുത്തുകാരനെക്കുറിച്ച് · About the author"];
+const TEXT_PAGES = ["ആമുഖം · Introduction", "മുഖവുര · Preface", "അവതാരിക · Foreword", "നന്ദി · Acknowledgements", "പിൻകുറിപ്പ് · Afterword", "രചയിതാവിനെക്കുറിച്ച് · About the author"];
 
 
 function BookEditor() {
   const tr = useT();
+  const { locale } = useI18n();
+  const typeLabel = (k: keyof typeof ITEM_LABELS) => (locale === "ml" ? ITEM_LABELS[k].ml : ITEM_LABELS[k].en);
   const id = useSearchParams().get("id") ?? "";
   const [book, setBook] = useState<Book | null | undefined>(undefined);
   const [docs, setDocs] = useState<LitmaDoc[]>([]);
@@ -140,23 +142,25 @@ function BookEditor() {
   return (
     <div className="flex h-dvh flex-col">
       <header className="flex items-center gap-1.5 border-b border-line bg-header px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] sm:gap-3 sm:px-4 sm:py-2">
-        <Link href="/desk/" className="btn btn-ghost !p-2" aria-label="Back to desk">
+        <Link href="/desk/" className="btn btn-ghost !p-2 max-md:size-11 max-md:justify-center" aria-label={tr("app.chrome.backToDesk")}>
           <ArrowLeft size={18} />
         </Link>
         <div className="min-w-0 flex-1">
-          <input value={book.title} onChange={(e) => update({ title: e.target.value })} className="w-full max-w-xl rounded-md bg-transparent px-1.5 py-0.5 text-[1.05rem] font-semibold hover:bg-subtle focus:bg-subtle focus:outline-none" aria-label="Book title" style={ml} />
-          <div className="px-1.5 text-[11.5px] text-muted">
-            <span className="font-semibold text-highlight">പുസ്തകം</span> · {chapters} {chapters === 1 ? "chapter" : "chapters"} · {save === "saving" ? "Saving…" : save === "error" ? "Offline — will retry" : "All changes saved"}
+          <input value={book.title} onChange={(e) => update({ title: e.target.value })} className="w-full max-w-xl rounded-md bg-transparent px-1.5 py-0.5 text-[1.05rem] font-semibold hover:bg-subtle focus:bg-subtle focus:outline-none" aria-label={tr("book.title")} style={ml} />
+          {/* one line, ending in an ellipsis; the chapter count goes first below 360 px */}
+          <div className="truncate px-1.5 text-[11.5px] text-muted">
+            <span className="font-semibold text-highlight">പുസ്തകം</span>
+            <span className="max-[359px]:hidden"> · {tr("common.chapters", { count: chapters })}</span> · {save === "saving" ? tr("app.editor.saving") : save === "error" ? tr("app.editor.failed") : tr("app.editor.saved")}
           </div>
         </div>
         {!phone && <ThemeToggle />}
         {screen === "tablet" && (
           <button className={`btn btn-ghost !px-2.5 ${detailsOpen ? "text-accent" : ""}`} onClick={() => setDetailsOpen((o) => !o)} aria-pressed={detailsOpen}>
-            <Settings2 size={16} /> Details
+            <Settings2 size={16} /> {tr("book.details")}
           </button>
         )}
-        <a href={`${BASE}/print/?book=${book.id}`} target="_blank" rel="noreferrer" className="btn btn-primary !px-3" onClick={() => flush()} aria-label="Preview and export PDF">
-          <Printer size={16} /> <span className="hidden sm:inline">Preview &amp; export</span> PDF
+        <a href={`${BASE}/print/?book=${book.id}`} target="_blank" rel="noreferrer" className="btn btn-primary !px-3 max-md:min-h-11" onClick={() => flush()} aria-label={tr("book.exportPdf")}>
+          <Printer size={16} /> <span className="hidden sm:inline">{tr("book.preview")}</span> PDF
         </a>
       </header>
 
@@ -164,9 +168,9 @@ function BookEditor() {
         {/* Contents */}
         <aside className={`scrollbar-thin overflow-y-auto bg-surface p-3 md:w-72 md:shrink-0 md:border-r md:border-line ${phone ? (pane === "contents" ? "flex-1" : "hidden") : ""}`}>
           <div className="mb-2 flex items-center justify-between px-1">
-            <h2 className="text-sm font-semibold">Book contents</h2>
-            <button className="btn btn-outline !px-2 !py-1 !text-xs" onClick={() => setAdding(true)}>
-              <Plus size={14} /> Add
+            <h2 className="text-sm font-semibold">{tr("book.contents")}</h2>
+            <button className="btn btn-outline !px-2 !py-1 !text-xs max-md:min-h-11 max-md:!px-3" onClick={() => setAdding(true)}>
+              <Plus size={14} /> {tr("app.books.add")}
             </button>
           </div>
           <ol className="space-y-1">
@@ -185,7 +189,7 @@ function BookEditor() {
               >
                 <GripVertical size={14} className="shrink-0 cursor-grab text-muted" aria-hidden />
                 <button
-                  className="min-w-0 flex-1 text-left"
+                  className="min-w-0 flex-1 text-left max-md:min-h-11"
                   onClick={() => {
                     setSel(it.id);
                     if (phone) setPane("item");
@@ -194,13 +198,14 @@ function BookEditor() {
                   <span className="block truncate text-[13.5px] font-medium" style={ml}>
                     {label(it)}
                   </span>
-                  <span className="block text-[11px] text-muted">{it.type === "document" ? templateFor(docMap.get(it.documentId ?? "")?.kind ?? "blank").ml : ITEM_LABELS[it.type].en}</span>
+                  <span className="block text-[11px] text-muted">{it.type === "document" ? templateFor(docMap.get(it.documentId ?? "")?.kind ?? "blank").ml : typeLabel(it.type)}</span>
                 </button>
-                <span className="flex group-hover:opacity-100 [@media(hover:hover)]:opacity-0 [&_button]:p-1.5 md:[&_button]:p-0.5">
-                  <button className="rounded p-0.5 hover:bg-subtle" onClick={() => move(i, i - 1)} aria-label="Move up">
+                {/* phones: 44 px buttons, always shown (there is no hover) */}
+                <span className="flex shrink-0 group-hover:opacity-100 [@media(hover:hover)]:opacity-0 max-md:[&_button]:grid max-md:[&_button]:size-11 max-md:[&_button]:place-items-center md:[&_button]:p-0.5 max-md:[&_svg]:size-4">
+                  <button className="rounded p-0.5 hover:bg-subtle" onClick={() => move(i, i - 1)} aria-label={tr("book.moveUp")}>
                     <ArrowUp size={13} />
                   </button>
-                  <button className="rounded p-0.5 hover:bg-subtle" onClick={() => move(i, i + 1)} aria-label="Move down">
+                  <button className="rounded p-0.5 hover:bg-subtle" onClick={() => move(i, i + 1)} aria-label={tr("book.moveDown")}>
                     <ArrowDown size={13} />
                   </button>
                   <button
@@ -209,7 +214,7 @@ function BookEditor() {
                       setItems(items.filter((x) => x.id !== it.id));
                       if (sel === it.id) setSel(null);
                     }}
-                    aria-label="Remove from book"
+                    aria-label={tr("book.remove")}
                   >
                     <X size={13} />
                   </button>
@@ -219,7 +224,7 @@ function BookEditor() {
           </ol>
           {chapters === 0 && (
             <button className="mt-3 w-full rounded-md border-2 border-dashed border-line px-3 py-4 text-sm text-muted hover:border-accent hover:text-accent" onClick={() => setPicking(true)}>
-              <Plus size={15} className="mr-1 inline" /> Add documents as chapters
+              <Plus size={15} className="mr-1 inline" /> {tr("app.books.addChapters")}
             </button>
           )}
         </aside>
@@ -227,7 +232,7 @@ function BookEditor() {
         {/* Selected item */}
         <main className={`scrollbar-thin min-w-0 flex-1 overflow-y-auto bg-canvas px-3 py-4 sm:px-6 sm:py-6 ${phone && pane !== "item" ? "hidden" : ""}`}>
           {!selected ? (
-            <p className="text-muted">Choose a page from the contents, or add one.</p>
+            <p className="text-muted">{tr("book.choosePage")}</p>
           ) : selected.type === "cover" || selected.type === "back-cover" ? (
             <CoverDesigner book={book} back={selected.type === "back-cover"} onCover={(c) => update({ cover: { ...book.cover, ...c } })} />
           ) : (
@@ -330,7 +335,7 @@ function BookEditor() {
           </div>
           {phone && (
             <div className="mt-6 flex items-center justify-between rounded-xl border border-line bg-paper px-4 py-2 text-sm">
-              <span>Theme</span>
+              <span>{tr("app.chrome.theme")}</span>
               <ThemeToggle />
             </div>
           )}
@@ -338,12 +343,12 @@ function BookEditor() {
       </div>
 
       {phone && (
-        <nav className="safe-bottom grid grid-cols-3 border-t border-line bg-paper" aria-label="Book sections">
+        <nav className="safe-bottom grid grid-cols-3 border-t border-line bg-paper" aria-label={tr("book.sections")}>
           {(
             [
-              ["contents", "Contents", ListOrdered],
-              ["item", "Page", PanelTop],
-              ["details", "Details", Settings2],
+              ["contents", tr("app.books.contents"), ListOrdered],
+              ["item", tr("app.tiles.page"), PanelTop],
+              ["details", tr("book.details"), Settings2],
             ] as const
           ).map(([id, l, Icon]) => (
             <button key={id} onClick={() => setPane(id)} aria-pressed={pane === id} className={`flex flex-col items-center gap-0.5 pb-1.5 pt-2 text-[10.5px] font-medium ${pane === id ? "text-accent" : "text-muted"}`}>
@@ -357,26 +362,26 @@ function BookEditor() {
       )}
 
       {adding && (
-        <Modal title="Add to book" onClose={() => setAdding(false)}>
+        <Modal title={tr("book.addTitle")} onClose={() => setAdding(false)}>
           <div className="grid gap-2 sm:grid-cols-2">
             <AddBtn
-              label="Documents as chapters"
-              hint="Pick works from your desk"
+              label={tr("book.addDocs")}
+              hint={tr("book.addDocsHint")}
               onClick={() => {
                 setAdding(false);
                 setPicking(true);
               }}
             />
-            <AddBtn label="Part divider" hint="ഭാഗം: groups chapters" onClick={() => (insertBeforeBack([{ id: uid(), type: "part", title: "ഒന്നാം ഭാഗം" }]), setAdding(false))} />
+            <AddBtn label={typeLabel("part")} hint={tr("book.partHint")} onClick={() => (insertBeforeBack([{ id: uid(), type: "part", title: "ഒന്നാം ഭാഗം" }]), setAdding(false))} />
             {TEXT_PAGES.map((t) => (
               <AddBtn key={t} label={t.split(" · ")[1]} hint={t.split(" · ")[0]} onClick={() => (insertBeforeBack([{ id: uid(), type: "text", title: t.split(" · ")[0] }]), setAdding(false))} />
             ))}
-            <AddBtn label="Custom page" hint="Any heading and text" onClick={() => (insertBeforeBack([{ id: uid(), type: "text", title: "" }]), setAdding(false))} />
+            <AddBtn label={tr("book.customPage")} hint={tr("book.customPageHint")} onClick={() => (insertBeforeBack([{ id: uid(), type: "text", title: "" }]), setAdding(false))} />
             {(["dedication", "epigraph", "toc", "title", "half-title", "copyright", "cover", "back-cover"] as const).map((t) => (
               <AddBtn
                 key={t}
-                label={ITEM_LABELS[t].en}
-                hint={ITEM_LABELS[t].ml}
+                label={typeLabel(t)}
+                hint={locale === "ml" ? ITEM_LABELS[t].en : ITEM_LABELS[t].ml}
                 onClick={() => {
                   const it: BookItem = { id: uid(), type: t, title: t === "toc" ? "ഉള്ളടക്കം" : undefined };
                   if (t === "cover") setItems([it, ...items]);
@@ -627,12 +632,23 @@ function CoverDesigner({ book, back, onCover }: { book: Book; back: boolean; onC
   const sizePart = part && parts.includes(part) ? part : back ? "back-text" : "title";
   const partSize = sizePart === "title" ? c.titleScale ?? 1 : c.sizes?.[sizePart] || 1;
   const setPartSize = (v: number) => (sizePart === "title" ? onCover({ titleScale: v }) : onCover({ sizes: { ...(c.sizes ?? {}), [sizePart]: v } }));
+  // the preview is at most 105 mm wide (half size) and shrinks to the screen on phones
+  const previewBox = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.5);
+  useEffect(() => {
+    const el = previewBox.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setScale(Math.min(0.5, el.clientWidth / ((W * 96) / 25.4))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const touch = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
   return (
     <div className="flex flex-wrap items-start gap-8">
       {/* the preview stays in view while the tools beside it scroll */}
-      <div className="origin-top-left self-start md:sticky md:top-4" style={{ width: `${W * 0.5}mm` }} onPointerDown={() => setPart(null)}>
-        <div style={{ height: `${H * 0.5}mm` }}>
-        <div style={{ transform: "scale(0.5)", transformOrigin: "top left", boxShadow: "var(--sheet-shadow)" }}>
+      <div ref={previewBox} className="w-full max-w-[105mm] origin-top-left self-start md:sticky md:top-4 md:w-[105mm]" onPointerDown={() => setPart(null)}>
+        <div style={{ height: `${H * scale}mm` }}>
+        <div style={{ transform: `scale(${scale})`, transformOrigin: "top left", boxShadow: "var(--sheet-shadow)" }}>
           {back ? (
             <CoverBack book={book} w={W} h={H} onMove={move} moveLabel={moveLabel} selected={part} onSelect={setPart} />
           ) : (
@@ -640,8 +656,8 @@ function CoverDesigner({ book, back, onCover }: { book: Book; back: boolean; onC
           )}
         </div>
         </div>
-        <div className="mt-3 flex items-start justify-between gap-3" style={{ width: `${W * 0.5}mm` }}>
-          <p className="text-xs text-muted">{tr(back ? "cover.moveHintBack" : "cover.moveHint")}</p>
+        <div className="mt-3 flex min-w-0 items-start justify-between gap-3">
+          <p className="min-w-0 text-xs text-muted">{tr(touch ? "cover.moveHintTouch" : back ? "cover.moveHintBack" : "cover.moveHint")}</p>
           {moved && (
             <button type="button" className="btn btn-ghost shrink-0 !px-2 !py-1 !text-xs" onClick={() => onCover({ offsets: Object.fromEntries(Object.entries(c.offsets ?? {}).filter(([k]) => !parts.includes(k as never))) })}>
               <RotateCcw size={13} /> {tr("cover.resetPositions")}

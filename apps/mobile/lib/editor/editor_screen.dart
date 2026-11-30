@@ -236,6 +236,20 @@ class _EditorState extends ConsumerState<_Editor> {
     setupSpellMarks(ref, s);
   }
 
+  /// "Add to my words" from the row above the keyboard: a short note with Undo.
+  Future<void> _addWord(String word) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final added = context.t('check.added');
+    final undo = context.t('check.undo');
+    if (!await addSpellingWord(ref, s, word) || !mounted) return;
+    messenger?.showSnackBar(SnackBar(
+      content: Text.rich(TextSpan(children: [TextSpan(text: '$added '), TextSpan(text: word, locale: const Locale('ml'))])),
+      duration: const Duration(seconds: 5),
+      persist: false,
+      action: SnackBarAction(label: undo, onPressed: () => unawaited(removeSpellingWord(ref, s, word))),
+    ));
+  }
+
   /// The writer chose [choice] for [word]: remembered on this phone and used for the next space.
   void _chose(String word, String choice) {
     ref.read(servicesProvider).transliterator.rememberPick(word, choice);
@@ -320,8 +334,8 @@ class _EditorState extends ConsumerState<_Editor> {
     final writing = keyboard && s.focused != null;
     s.styler = (m, b) => markStyle(m, b, dark: context.isDark, t: c);
     final journal = s.kind == DocKind.diary;
-    // journals: ‹ › beside the title, so the bar keeps fewer buttons (Find and Read move to ⋮, and
-    // below 360 px the tools too) and the title keeps room
+    // journals: ‹ › take two places in the bar, so it keeps fewer buttons (Find and Read move to ⋮,
+    // and below 360 px the tools too) and the title keeps room
     final narrow = MediaQuery.sizeOf(context).width < 360;
     final titleBlock = InkWell(
       borderRadius: BorderRadius.circular(8),
@@ -352,14 +366,15 @@ class _EditorState extends ConsumerState<_Editor> {
           backgroundColor: MediaQuery.sizeOf(context).width >= 760 ? c.canvas : c.paper,
           titleSpacing: 0,
           leadingWidth: journal ? 48 : null,
-          title: journal
-              ? Row(mainAxisSize: MainAxisSize.min, children: [
-                  JournalArrow(prev: true, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
-                  Flexible(child: titleBlock),
-                  JournalArrow(prev: false, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
-                ])
-              : titleBlock,
+          // journals: ← stays alone at the left (back to the desk); ‹ › sit together as a pair right of
+          // the title, so they never read as a second back button (owner, 29 Nov)
+          title: titleBlock,
           actions: [
+            if (journal)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                JournalArrow(prev: true, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
+                JournalArrow(prev: false, current: s.doc, journals: widget.journals, onOpen: widget.onJournal),
+              ]),
             // the writing timer's time left; opens Goal and timer
             ListenableBuilder(
               listenable: WritingTimer.instance,
@@ -400,7 +415,7 @@ class _EditorState extends ConsumerState<_Editor> {
               switchOutCurve: Curves.easeIn,
               transitionBuilder: (child, a) => SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: FadeTransition(opacity: a, child: child)),
               child: writing
-                  ? _KeyboardBar(key: const ValueKey('bar'), session: s, word: _word, candidates: _candidates, onKeepWord: (w) => keepSpellingWord(ref, s, w), onSuggestWord: (w) => ref.read(servicesProvider).transliterator.similar(w), onChoseSpelling: _chose, onLookUp: () => showLookUpSheet(context, s), onAi: () => showAiSheet(context, ref, s), onInbox: () {
+                  ? _KeyboardBar(key: const ValueKey('bar'), session: s, word: _word, candidates: _candidates, onAddWord: _addWord, onSuggestWord: (w) => ref.read(servicesProvider).transliterator.similar(w), onChoseSpelling: _chose, onLookUp: () => showLookUpSheet(context, s), onAi: () => showAiSheet(context, ref, s), onInbox: () {
                       FocusScope.of(context).unfocus();
                       showInboxSheet(context, ref, s);
                     })
@@ -426,7 +441,9 @@ class _SaveLine extends StatelessWidget {
       builder: (context, st, _) {
         final narrow = MediaQuery.sizeOf(context).width < 400;
         final (String text, Widget? icon, Color color) = session.pristine && session.doc.pristine
-            ? (context.t('app.editor.empty'), null, c.muted)
+            // narrow phones: the short form, so the line isn't cut (audit P10); until the string exists
+            // the full one is used
+            ? (narrow && context.t('app.editor.emptyShort') != 'app.editor.emptyShort' ? context.t('app.editor.emptyShort') : context.t('app.editor.empty'), null, c.muted)
             : switch (st) {
                 SaveStatus.saving => (context.t('app.editor.saving'), SizedBox.square(dimension: 9, child: CircularProgressIndicator(strokeWidth: 1.6, color: c.muted)), c.muted),
                 SaveStatus.dirty => (context.t('app.editor.dirty'), Icon(LucideIcons.pen, size: 11, color: c.muted), c.muted),
@@ -504,8 +521,10 @@ String journalDateLine(BuildContext context, DateTime created, DateTime updated,
   return sameDay(created, updated) ? start : '$start · ${context.t('journals.edited', {'date': shortDate(updated, now)})}';
 }
 
-/// ‹ or › in a journal's title bar: opens the journal started just before or after. It stays in place
-/// at the ends (disabled, "This is your first journal"), and while the journals are still loading.
+/// ‹ or › in a journal's title bar, in the Journals tab's order (newest at the top; owner, 29 Nov):
+/// ‹ opens the journal above it in the list (started later, "Newer journal"), › the one below
+/// (started earlier, "Older journal"). It stays in place at the ends (disabled: ‹ on the latest
+/// journal, › on the first), and while the journals are still loading. [prev] is the ‹ button.
 class JournalArrow extends StatelessWidget {
   const JournalArrow({super.key, required this.prev, required this.current, required this.journals, required this.onOpen});
   final bool prev;
@@ -518,10 +537,10 @@ class JournalArrow extends StatelessWidget {
     final c = context.c;
     final known = journals != null;
     final n = journalNeighbours(journals ?? [current], current.id);
-    final target = prev ? n.prev : n.next;
+    final target = prev ? n.next : n.prev;
     final tip = target != null
         ? context.t(prev ? 'journals.prev' : 'journals.next', {'date': shortDate(target.createdAt)})
-        : context.t(prev ? 'journals.first' : 'journals.latest');
+        : context.t(prev ? 'journals.latest' : 'journals.first');
     return IconButton(
       tooltip: known ? tip : null,
       constraints: const BoxConstraints.tightFor(width: 44, height: 44),
@@ -718,7 +737,8 @@ class _Footer extends StatelessWidget {
       child: Row(children: [
         Expanded(
           child: Text(
-            '${context.t('common.words', {'count': w})}${w > 0 ? '  ·  ${context.t('app.editor.minRead', {'n': readingMinutes(w)})}' : ''}',
+            // below 360 px only the words (audit P08: the reading time was cut to "…")
+            '${context.t('common.words', {'count': w})}${w > 0 && MediaQuery.sizeOf(context).width >= 360 ? '  ·  ${context.t('app.editor.minRead', {'n': readingMinutes(w)})}' : ''}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(color: c.muted),
@@ -757,8 +777,8 @@ double _barOffset = 0;
 
 /// The keyboard accessory: suggestions for the Manglish word, then the writing tools.
 class _KeyboardBar extends StatefulWidget {
-  const _KeyboardBar({super.key, required this.session, required this.word, required this.candidates, required this.onKeepWord, required this.onSuggestWord, required this.onChoseSpelling, required this.onLookUp, required this.onAi, required this.onInbox});
-  final void Function(String word) onKeepWord;
+  const _KeyboardBar({super.key, required this.session, required this.word, required this.candidates, required this.onAddWord, required this.onSuggestWord, required this.onChoseSpelling, required this.onLookUp, required this.onAi, required this.onInbox});
+  final void Function(String word) onAddWord;
   /// Known words that sound like an unknown word (spelling "Suggest").
   final Future<List<String>> Function(String word) onSuggestWord;
   /// The writer picked a spelling other than the first for a Manglish word.
@@ -850,7 +870,7 @@ class _KeyboardBarState extends State<_KeyboardBar> {
             curve: Motion.emphasized,
             alignment: Alignment.bottomCenter,
             child: spell != null
-                ? _SpellRow(session: s, issue: spell, onKeep: widget.onKeepWord, onSuggest: widget.onSuggestWord)
+                ? _SpellRow(session: s, issue: spell, onAdd: widget.onAddWord, onSuggest: widget.onSuggestWord)
                 : s.mode == InputMode.manglish
                     ? _Suggestions(session: s, word: word, candidates: candidates, onChose: widget.onChoseSpelling)
                     : const SizedBox(width: double.infinity),
@@ -902,14 +922,13 @@ class _Suggestions extends StatelessWidget {
 }
 
 /// Spellings for a marked word the cursor is in (tapped, selected, or just edited and checked
-/// again), in the same row as the Manglish suggestions: pick one, or Ignore (left as written for
-/// this visit) or Keep (never marked again on this device). Typing on simply goes on: dialect and
-/// regional words are often "unknown", and leaving them is the writer's choice.
+/// again), in the same row as the Manglish suggestions: pick one, or Add to my words (never marked
+/// again, on any device); a broken letter gets Close instead. Typing on simply goes on.
 class _SpellRow extends StatelessWidget {
-  const _SpellRow({required this.session, required this.issue, required this.onKeep, this.onSuggest});
+  const _SpellRow({required this.session, required this.issue, required this.onAdd, this.onSuggest});
   final EditorSession session;
   final SpellIssue issue;
-  final void Function(String word) onKeep;
+  final void Function(String word) onAdd;
   final Future<List<String>> Function(String word)? onSuggest;
 
   @override
@@ -918,8 +937,13 @@ class _SpellRow extends StatelessWidget {
     return SpellRow(
       issue: issue,
       onFix: (fix) => session.fixAsOneStep(() => ctrl?.fixSpelling(issue, fix)),
-      onIgnore: () => session.ignoreSpelling(issue.text),
-      onKeep: issue.kind == SpellKind.unicode ? null : () => onKeep(issue.text),
+      onAdd: () {
+        if (issue.kind == SpellKind.unicode) {
+          session.dismissSpelling(issue.text);
+        } else {
+          onAdd(issue.text);
+        }
+      },
       onSuggest: onSuggest == null ? null : () => onSuggest!(issue.text),
     );
   }

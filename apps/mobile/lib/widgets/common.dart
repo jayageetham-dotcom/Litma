@@ -52,7 +52,10 @@ class SkeletonCard extends StatelessWidget {
 
 /// Small pill while offline, while waiting changes are sent, and briefly when all have synced.
 class OfflinePill extends ConsumerStatefulWidget {
-  const OfflinePill({super.key});
+  const OfflinePill({super.key, this.inline = false});
+
+  /// In the page's flow (the desk, under the counts) rather than floating over it.
+  final bool inline;
 
   @override
   ConsumerState<OfflinePill> createState() => _OfflinePillState();
@@ -109,18 +112,18 @@ class _OfflinePillState extends ConsumerState<OfflinePill> {
       key: key,
       liveRegion: true,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        margin: widget.inline ? const EdgeInsets.only(top: 10) : const EdgeInsets.only(bottom: 10),
+        padding: EdgeInsets.symmetric(horizontal: widget.inline ? 10 : 14, vertical: widget.inline ? 6 : 8),
         decoration: BoxDecoration(
-          color: c.surface,
+          color: widget.inline ? c.highlightSoft.withValues(alpha: 0.6) : c.surface,
           borderRadius: BorderRadius.circular(99),
           border: Border.all(color: c.line),
-          boxShadow: const [BoxShadow(color: Color(0x24111113), blurRadius: 24, offset: Offset(0, 8))],
+          boxShadow: widget.inline ? const [] : const [BoxShadow(color: Color(0x24111113), blurRadius: 24, offset: Offset(0, 8))],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           icon,
           const SizedBox(width: 8),
-          Flexible(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium)),
+          Flexible(child: Text(text, maxLines: widget.inline ? 3 : 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium)),
         ]),
       ),
     );

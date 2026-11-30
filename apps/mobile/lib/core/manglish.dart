@@ -6,7 +6,8 @@
 /// sh=ഷ zh=ഴ aa/A=ആ ee/ii/I=ഈ oo/uu/U=ഊ E=ഏ O=ഓ. "~" forces a chandrakkala, "_" breaks a cluster.
 ///
 /// Lowercase words follow the way writers usually type (same rules as the web): d between vowels
-/// is ട (naadu → നാട്; "_d" forces ദ), nd before r is ന്ദ, a final u after ട, ണ്ട or സ്സ is ്,
+/// is ട (naadu → നാട്; "_d" forces ദ), nd before r is ന്ദ, nj after a vowel is ഞ്ഞ (paranju; njj and
+/// nnj too, "nj~j" spells ഞ്ജ; word-initial nj stays ഞ: njaan), a final u after ട, ണ്ട or സ്സ is ്,
 /// and very common words have fixed spellings ([manglishCommon]). [manglishCandidates] lists the other
 /// likely spellings for offline suggestions.
 library;
@@ -46,6 +47,7 @@ const Map<String, String> _consonants = {
   'nd': 'ണ്ട',
   'nk': 'ങ്ക',
   'ng': 'ങ്ങ',
+  'nnj': 'ഞ്ഞ',
   'nj': 'ഞ',
   'mp': 'മ്പ',
   'tth': 'ത്ത',
@@ -206,6 +208,11 @@ String manglishWord(String word, {bool natural = true, bool halfU = true}) {
       if (natural && ck == 'd' && start > 0 && _vowelLatin1.hasMatch(word[start - 1]) && _afterD.hasMatch(word.substring(i))) base = 'ട';
       // nd before r is ന്ദ്ര: chandran, indran
       if (natural && ck == 'nd' && i < word.length && word[i] == 'r') base = 'ന്ദ';
+      // nj after a vowel is ഞ്ഞ (paranju, kanji, manjal); a following j adds nothing (karanjju)
+      if (natural && ck == 'nj' && start > 0 && _vowelLatin1.hasMatch(word[start - 1]) && (i >= word.length || word[i] != '~')) {
+        base = 'ഞ്ഞ';
+        if (i < word.length && word[i] == 'j') i++;
+      }
       if (i < word.length && word[i] == '~') {
         out.write(base + virama);
         i++;
@@ -266,10 +273,12 @@ final List<(RegExp, String, bool)> _swaps = [
   (RegExp('(?<![aeiou])o(?![oa])'), 'O', false),
   (RegExp('(?<=$_v)d(?=$_v|\$)'), '_d', true), // വേദന
   (RegExp('dh'), 'thh', true), // കഥ
+  (RegExp('(?<=$_v)nj(?!j)'), 'nj~j', true), // അഞ്ജലി
+  (RegExp('(?<=$_v)nj(?!j)'), 'nch', true), // അഞ്ച്
 ];
 
 /// Likely spellings of [word], best first (same order as the web's manglishCandidates):
-/// the usual reading, then റ, ള, ണ, long ഏ/ഓ, ദ, ു and the strict letter-by-letter reading.
+/// the usual reading, then റ, ള, ണ, long ഏ/ഓ, ദ, ഥ, ഞ്ജ/ഞ്ച for nj, ു and the strict letter-by-letter reading.
 List<String> manglishCandidates(String word, {int max = 6}) {
   final out = <String>[];
   void add(String s) {

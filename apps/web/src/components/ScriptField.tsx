@@ -66,9 +66,10 @@ export function ScriptField({ label, value, onChange, storageKey, defaultMode = 
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-xs text-muted">{label}</span>
-        <span className="flex overflow-hidden rounded-full border border-line text-[10.5px]" role="group" aria-label={t("field.typing")}>
+        {/* a 32 px switch with a 44 px touch area (py-1.5 around it) */}
+        <span className="flex overflow-hidden rounded-full border border-line text-[10.5px] max-md:my-[-6px] max-md:text-xs" role="group" aria-label={t("field.typing")}>
           {(["manglish", "plain"] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)} className={`px-2 py-0.5 ${mode === m ? "bg-accent-soft font-medium text-accent" : "text-muted hover:text-ink"}`}>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)} className={`px-2 py-0.5 max-md:min-h-8 max-md:px-2.5 ${mode === m ? "bg-accent-soft font-medium text-accent" : "text-muted hover:text-ink"}`}>
               {t(m === "manglish" ? "field.manglish" : "field.plain")}
             </button>
           ))}
@@ -77,7 +78,7 @@ export function ScriptField({ label, value, onChange, storageKey, defaultMode = 
       <div className="relative">
       <input
         ref={ref}
-        className={`field !py-1.5 ${value ? "!pr-8" : ""}`}
+        className={`field !py-1.5 ${value ? "!pr-8 max-md:!pr-12" : ""}`}
         value={value}
         placeholder={placeholder}
         style={{ fontFamily: "'Noto Sans Malayalam', Inter, sans-serif" }}
@@ -121,7 +122,7 @@ export function ScriptField({ label, value, onChange, storageKey, defaultMode = 
       {value && (
         <button
           type="button"
-          className="absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-subtle hover:text-ink"
+          className="absolute right-1.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-subtle hover:text-ink max-md:right-0 max-md:size-11"
           aria-label={t("field.clear")}
           title={t("field.clear")}
           // keep the field focused, so Esc can still bring the old text back

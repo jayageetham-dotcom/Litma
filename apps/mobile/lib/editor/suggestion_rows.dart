@@ -106,16 +106,16 @@ class ManglishRow extends StatelessWidget {
 }
 
 /// Spellings for a marked word the cursor is in (tapped, selected, or just edited and checked
-/// again), in the same row as the Manglish suggestions: pick one, or Ignore (left as written for
-/// this visit) or Keep (never marked again on this device; [onKeep] null hides it). Typing on
-/// simply goes on: dialect and regional words are often "unknown", and leaving them is the
-/// writer's choice. Screen readers hear what is marked when the row appears (a live region).
+/// again), in the same row as the Manglish suggestions: pick one, or Add to my words (never marked
+/// again, on any of the writer's devices); a broken letter gets Close instead ([onAdd] either way).
+/// Typing on simply goes on. Screen readers hear what is marked when the row appears (a live region).
 class SpellRow extends StatefulWidget {
-  const SpellRow({super.key, required this.issue, required this.onFix, required this.onIgnore, this.onKeep, this.onSuggest});
+  const SpellRow({super.key, required this.issue, required this.onFix, required this.onAdd, this.onSuggest});
   final SpellIssue issue;
   final ValueChanged<String> onFix;
-  final VoidCallback onIgnore;
-  final VoidCallback? onKeep;
+
+  /// Add to my words, or Close for a broken letter.
+  final VoidCallback onAdd;
 
   /// Known words that sound like an unknown word (the offline word list). Offered as "Suggest"
   /// only when the word has no spellings of its own, and only shown on request, so names and
@@ -152,8 +152,7 @@ class _SpellRowState extends State<SpellRow> {
 
   SpellIssue get issue => widget.issue;
   ValueChanged<String> get onFix => widget.onFix;
-  VoidCallback get onIgnore => widget.onIgnore;
-  VoidCallback? get onKeep => widget.onKeep;
+  VoidCallback get onAdd => widget.onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -235,8 +234,10 @@ class _SpellRowState extends State<SpellRow> {
                 child: Text(context.t('check.suggest'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: c.accent)),
               ),
             ),
-          action(const ValueKey('spell-ignore'), context.t('check.ignore'), context.t('check.ignoreHint'), onIgnore),
-          if (onKeep != null) action(const ValueKey('spell-keep'), context.t('check.keep'), context.t('check.keepHint'), onKeep!),
+          if (issue.kind == SpellKind.unicode)
+            action(const ValueKey('spell-close'), context.t('check.close'), context.t('check.closeHint'), onAdd)
+          else
+            action(const ValueKey('spell-add'), context.t('check.addMine'), context.t('check.addMineHint'), onAdd),
         ]),
       ),
     );

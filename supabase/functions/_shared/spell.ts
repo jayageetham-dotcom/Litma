@@ -3,12 +3,13 @@
  * - "unicode": letters typed in an old or broken way that look right but search and sort wrongly
  *   (ന + ് + ZWJ for ൻ, a vowel sign typed in two halves, a colon for visarga ഃ, stray joiners).
  * - "mistake": a short list of words commonly misspelt, with the standard spelling.
- * - "unknown" (only when the writer asks for it): a word the dictionary doesn't have, even after
- *   taking off common endings. Malayalam joins words freely and every region and community has its
- *   own words, so an unknown word is never called wrong; the writer can keep it ("Add to my words").
- *
- * - "suspect" (with the morphology engine, litma-spell + mlmorph.ts): a word the engine doesn't know
- *   but that is close to words it does, offered as "Check spelling?" with those spellings.
+ * - "suspect": a likely typo, offered as "Check spelling?". Only a word nobody knows (not the
+ *   dictionary, not the morphology engine litma-spell + mlmorph.ts, not a common word, not the
+ *   writer's own or learned words, not two or three known parts joined) that sits one small edit
+ *   from a common word (spell-words.ts), with that word first. Anything else unknown is most likely
+ *   a name, a dialect or community word or a long compound, so it gets no mark (owner, 29 Nov).
+ * - "unknown" (only when the writer asks for it): a word nobody knows with nothing close. Never
+ *   called wrong; the writer can add it to their words.
  * - "punct": spacing around punctuation (punctuation.ts).
  *
  * Grammar beyond that goes to the AI (the grammarCheck action in ai-prompts.ts).
@@ -17,6 +18,7 @@
  */
 
 import { punctuationIssues } from "./punctuation.ts";
+import { LISTED_RATIO, aksharaCount, isCompound, plainWord, smallEdit, type CommonWords } from "./spell-words.ts";
 
 export type SpellKind = "unicode" | "mistake" | "suspect" | "punct" | "unknown";
 
@@ -161,25 +163,19 @@ export function words(text: string): { word: string; from: number; to: number }[
 }
 
 export interface SpellOptions {
-  /** also mark words the dictionary doesn't know */
+  /** also mark words nobody knows that have no close common word */
   unknown?: boolean;
-  /** the writer's own words and ones they chose to ignore */
+  /** the writer's own words, learned words, Story World names and words accepted earlier */
   mine?: Set<string>;
   /** the morphology engine; without it (or when it can't be reached) only the rules below run */
   engine?: SpellEngine;
   /** punctuation and spacing rules (punctuation.ts) */
   punctuation?: boolean;
   /**
-   * The offline word list (manglish-rank.ts), once loaded: ranks the engine's fixes by real use and
-   * adds sound-alike words; asks about an unknown word one letter from a common word. Optional.
+   * The common words (spell-words.ts, from the offline word list), once loaded. Without them no word
+   * is asked about as a typo (only broken letters and listed misspellings are marked).
    */
-  words?: SpellWords;
-}
-
-/** What the spelling check uses from the offline word list (ManglishRanker has both). */
-export interface SpellWords {
-  rankFixes(word: string, fixes: string[], max?: number): string[];
-  closeWords(word: string): string[];
+  common?: CommonWords;
 }
 
 /** Fetch a text file relative to the /dict root (e.g. "words/d15-d3e"); null when missing. */
@@ -200,6 +196,8 @@ export function createSpeller(fetchText: SpellFetch, fetchIndex: IndexFetch, sha
     }
     return s;
   };
+  /** The dictionary has exactly this word (a headword), no endings taken off. */
+  const isHeadword = async (w: string) => (await shard(w)).has(w);
   const known = new Map<string, Promise<boolean>>();
   /** The dictionary has the word, or the word it comes from. Unknown when the data can't load: true. */
   function isKnown(w: string): Promise<boolean> {
@@ -230,6 +228,13 @@ export function createSpeller(fetchText: SpellFetch, fetchIndex: IndexFetch, sha
     const list = words(text).filter(({ word, from, to }) => !joined.some(([x, y]) => from >= x && to <= y) && !opts.mine?.has(word));
     // one request to the engine for the block's words (it caches; null when it can't be reached)
     const verdicts = opts.engine ? await opts.engine([...new Set(list.map((w) => w.word))]).catch(() => null) : null;
+    const common = opts.common;
+    const mine = opts.mine;
+    // a part of a joined word: a common word, a dictionary headword or the writer's own; the last
+    // part may carry endings (കഥകളിൽ), so any listed form counts there too (not the dictionary's
+    // stems, which take almost any slip of an ending: തതിൽ)
+    const part = async (w: string) => !!common?.isCommon(w) || !!mine?.has(w) || (await isHeadword(w));
+    const lastPart = async (w: string) => (await part(w)) || (common ? common.rank(w) >= 0 && common.rank(w) < LAST_PART_TOP : false);
     for (const { word, from, to } of list) {
       const u = unicodeFix(word);
       if (u) {
@@ -242,31 +247,49 @@ export function createSpeller(fetchText: SpellFetch, fetchIndex: IndexFetch, sha
         continue;
       }
       const v = verdicts?.get(word);
-      if (v && v.k !== "ok") {
-        // the dictionary (or a word it comes from) knows it: never marked
-        if (v.k !== "mistake" && (await isKnown(word))) continue;
-        if (v.k === "mistake" && v.fix?.length) {
-          out.push({ from, to, text: word, kind: "mistake", fix: v.fix });
-          continue;
-        }
-        if (v.k === "suspect" && v.fix?.length) {
-          out.push({ from, to, text: word, kind: "suspect", fix: opts.words ? opts.words.rankFixes(word, v.fix, 4) : v.fix.slice(0, 4) });
-          continue;
-        }
-      }
-      if (v?.k === "ok") continue;
-      // nobody knows it, and a common word is one letter away: probably a typo, so ask (with or
-      // without the engine). Names and new words rarely sit that close to a common word.
-      const close = opts.words && [...word].length > 2 ? opts.words.closeWords(word) : [];
-      if (close.length && !(await isKnown(word))) {
-        out.push({ from, to, text: word, kind: "suspect", fix: close });
+      if (v?.k === "mistake" && v.fix?.length && !(await isKnown(word))) {
+        out.push({ from, to, text: word, kind: "mistake", fix: v.fix });
         continue;
       }
-      if (opts.unknown && [...word].length > 2 && !(await isKnown(word))) out.push({ from, to, text: word, kind: "unknown", fix: [] });
+      // the engine analyses it (inflections, sandhi, compounds), it is common, or it is short
+      if (v?.k === "ok" || common?.isCommon(word) || aksharaCount(plainWord(word)) < 2) continue;
+      if (await isKnown(word)) continue;
+      // a likely typo: one small edit from a common word (the engine's spellings or the list's)
+      const fix = common ? typoFixes(word, v?.fix ?? [], common) : [];
+      // two aksharas: many short names and loan words sit one letter from a common word, so only an
+      // unlisted word next to a very common one (ശേശം → ശേഷം, എണ്ന് → എന്ന്)
+      if (fix.length && (aksharaCount(plainWord(word)) >= 3 || (common!.rank(word) < 0 && common!.rank(fix[0]) < SHORT_TOP))) {
+        // two or three known parts joined that happen to sit near a common word: fine
+        if (await isCompound(plainWord(word), part, lastPart)) continue;
+        out.push({ from, to, text: word, kind: "suspect", fix });
+        continue;
+      }
+      if (opts.unknown && [...word].length > 2) out.push({ from, to, text: word, kind: "unknown", fix: (v?.fix ?? []).slice(0, 4) });
     }
     if (opts.punctuation) for (const p of punctuationIssues(text)) out.push({ from: p.from, to: p.to, text: p.text, kind: "punct", fix: [p.fix], rule: p.rule });
     return out.sort((a, b) => a.from - b.from);
   }
 
-  return { check, isKnown };
+  return { check, isKnown, isHeadword };
+}
+
+/** The last part of a joined word may be any form this high in the word list. */
+const LAST_PART_TOP = 100000;
+/** How common the fix of a two-akshara word must be (its place in the list). */
+const SHORT_TOP = 3000;
+
+/**
+ * The fixes for a likely typo: common words one small edit away, from the engine's spellings and the
+ * common-word list, most used first (at most four). Empty: the word isn't a likely typo.
+ */
+export function typoFixes(word: string, engineFixes: string[], common: CommonWords, max = 4): string[] {
+  const w = plainWord(word);
+  const own = common.rank(w); // a listed word: only far more used fixes (LISTED_RATIO)
+  const cands = new Set<string>();
+  for (const f of engineFixes) if (!f.includes(" ")) cands.add(plainWord(f));
+  for (const c of common.near(w, 8)) cands.add(c);
+  return [...cands]
+    .filter((c) => c !== w && common.isCommon(c) && smallEdit(w, c) && (own < 0 || (common.rank(c) + 1) * LISTED_RATIO <= own))
+    .sort((a, b) => common.rank(a) - common.rank(b))
+    .slice(0, max);
 }

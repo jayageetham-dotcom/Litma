@@ -2,7 +2,7 @@ import { Extension } from "@tiptap/core";
 import { bindSpellHistory, redoAll, spellHistoryOnEdit, unbindSpellHistory, undoAll } from "@/lib/spell-history";
 
 /**
- * Ctrl/⌘+Z and redo cover Ignore and Keep too, in the order the writer did them
+ * Ctrl/⌘+Z and redo cover "Add to my words" too, in the order the writer did them
  * (lib/spell-history.ts). Runs before the History extension's own keys.
  */
 export const SpellUndo = Extension.create({

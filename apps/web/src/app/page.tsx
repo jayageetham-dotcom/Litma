@@ -99,8 +99,9 @@ export default function Home() {
               </span>
             </h1>
 
-            <div className="mt-10 grid items-start gap-16 lg:grid-cols-[1fr_1.05fr]">
-              <div className="max-w-xl">
+            {/* min-w-0 on both columns: the demo's own width can't push the column past a 320 px screen */}
+            <div className="mt-10 grid grid-cols-1 items-start gap-16 lg:grid-cols-[1fr_1.05fr]">
+              <div className="min-w-0 max-w-xl">
                 <p className="text-lg leading-relaxed text-muted md:text-xl">
                   Litma is a writing desk for Malayalam literature. Write novels, short stories, poems, screenplays and features on <span className="font-bold text-ink">real A4 pages</span>, in Manglish or Malayalam.
                 </p>

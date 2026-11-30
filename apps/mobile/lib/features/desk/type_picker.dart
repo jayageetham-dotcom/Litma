@@ -124,7 +124,9 @@ class _TypeCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             busy ? context.t('desk.opening') : context.t('types.${kind.name}.blurb'),
-            maxLines: 2,
+            // the whole line (audit P03): the page preview above gives way, every card in a row
+            // keeps the same height
+            maxLines: 5,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: busy ? c.accent : c.muted, height: 1.35),
           ),

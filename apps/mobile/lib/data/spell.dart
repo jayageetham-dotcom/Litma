@@ -1,13 +1,16 @@
 /// Malayalam spelling check: a port of packages/shared/src/spell.ts (keep the two in step; same
-/// cases in test/spell_test.dart). Broken letters ("unicode"), a short list of common misspellings
-/// ("mistake"), likely typos the morphology engine (litma-spell, data/spell_engine.dart) knows close
-/// spellings for ("suspect", a question with fixes), and, when asked, words the dictionary doesn't
-/// have ("unknown": only a question, never called wrong; dialect and community words are often
-/// missing from dictionaries). Spacing around punctuation is web-only for now.
+/// answers checked by test/spell_test.dart against test/spell_words_vectors.json). Broken letters
+/// ("unicode"), a short list of common misspellings ("mistake"), likely typos ("suspect": a word
+/// nobody knows, not two or three known parts joined, one small edit from a common word, with that
+/// word first; spell_words.dart), and, when asked, words nobody knows with nothing close
+/// ("unknown": only a question, never called wrong). Anything else unknown is most likely a name,
+/// a dialect or community word or a long compound, so it gets no mark. Spacing around punctuation
+/// is web-only for now.
 /// Grammar goes to the AI companion (the "grammar" action).
 library;
 
 import 'dictionary.dart';
+import 'spell_words.dart';
 
 enum SpellKind { unicode, mistake, suspect, unknown }
 
@@ -126,19 +129,51 @@ List<String> stems(String word) {
 final _word = RegExp('[\u0D00-\u0D7F\u200C\u200D]+');
 final _colon = RegExp('([\u0D00-\u0D7F\u200C\u200D]+):([\u0D00-\u0D7F\u200C\u200D]+)');
 
+/// The last part of a joined word may be any form this high in the word list.
+const _lastPartTop = 100000;
+
+/// How common the fix of a two-akshara word must be (its place in the list).
+const _shortTop = 3000;
+
+/// The fixes for a likely typo: common words one small edit away, from the engine's spellings and
+/// the common-word list, most used first (at most [max]). Empty: the word isn't a likely typo.
+List<String> typoFixes(String word, List<String> engineFixes, CommonWords common, {int max = 4}) {
+  final w = plainWord(word);
+  final own = common.rank(w);
+  final cands = <String>{
+    for (final f in engineFixes)
+      if (!f.contains(' ')) plainWord(f),
+    ...common.near(w, max: 8),
+  };
+  final out = cands.where((c) => c != w && common.isCommon(c) && smallEdit(w, c) && (own < 0 || (common.rank(c) + 1) * listedRatio <= own)).toList()
+    ..sort((a, b) => common.rank(a).compareTo(common.rank(b)));
+  return out.take(max).toList();
+}
+
 class Speller {
-  Speller(this.dict);
-  final Dictionary dict;
+  Speller(Dictionary dict) : this.from(dict.mlShardName, (path) => dict.text(path));
+
+  /// For tests: where a word's shard is and how to read a file under /dict.
+  Speller.from(this._shardName, this._text);
+  final Future<String> Function(String word) _shardName;
+  final Future<String?> Function(String path) _text;
   final _shards = <String, Future<Set<String>>>{};
   final _known = <String, Future<bool>>{};
 
   Future<Set<String>> _shard(String w) async {
-    final name = await dict.mlShardName(w);
+    final name = await _shardName(w);
     return _shards.putIfAbsent(name, () async {
-      final t = await dict.text('words/$name');
-      return (t ?? '').split('\n').where((x) => x.isNotEmpty).toSet();
+      try {
+        final t = await _text('words/$name');
+        return (t ?? '').split('\n').where((x) => x.isNotEmpty).toSet();
+      } catch (_) {
+        return <String>{};
+      }
     });
   }
+
+  /// The dictionary has exactly this word (a headword), no endings taken off.
+  Future<bool> isHeadword(String w) async => (await _shard(w)).contains(w);
 
   /// The dictionary has the word or the word it comes from. When the data can't load: true.
   Future<bool> isKnown(String w) => _known.putIfAbsent(w, () async {
@@ -150,16 +185,15 @@ class Speller {
         return false;
       });
 
-  /// [rankFixes] and [closeWords] come from the offline word list (`ManglishRanker`) once it has
-  /// loaded: they order the engine's fixes by real use and ask about an unknown word one letter from
-  /// a common word. Without them the check works as before. Same as the web's `SpellOptions.words`.
+  /// [mine]: the writer's own words, learned words, Story World names and words accepted earlier.
+  /// [common]: the common words (from the offline word list) once loaded; without them no word is
+  /// asked about as a typo. Same as the web's `SpellOptions`.
   Future<List<SpellIssue>> check(
     String text, {
     bool unknown = false,
     Set<String> mine = const {},
     SpellEngine? engine,
-    List<String> Function(String word, List<String> fixes)? rankFixes,
-    List<String> Function(String word)? closeWords,
+    CommonWords? common,
   }) async {
     final out = <SpellIssue>[];
     final joined = <(int, int)>[];
@@ -180,6 +214,10 @@ class Speller {
         verdicts = null;
       }
     }
+    // a part of a joined word: a common word, a dictionary headword or the writer's own; the last
+    // part may carry endings, so any listed form counts there too
+    Future<bool> part(String w) async => (common?.isCommon(w) ?? false) || mine.contains(w) || await isHeadword(w);
+    Future<bool> lastPart(String w) async => await part(w) || (common != null && common.rank(w) >= 0 && common.rank(w) < _lastPartTop);
     for (final m in list) {
       final word = m.group(0)!;
       final u = unicodeFix(word);
@@ -193,26 +231,23 @@ class Speller {
         continue;
       }
       final v = verdicts?[word];
-      if (v != null && v.k != 'ok') {
-        // the dictionary (or a word it comes from) knows it: never marked
-        if (v.k != 'mistake' && await isKnown(word)) continue;
-        if (v.k == 'mistake' && v.fix.isNotEmpty) {
-          out.add(SpellIssue(m.start, m.end, word, SpellKind.mistake, v.fix));
-          continue;
-        }
-        if (v.k == 'suspect' && v.fix.isNotEmpty) {
-          out.add(SpellIssue(m.start, m.end, word, SpellKind.suspect, rankFixes != null ? rankFixes(word, v.fix) : v.fix.take(4).toList()));
-          continue;
-        }
-      }
-      if (v?.k == 'ok') continue;
-      // nobody knows it, and a common word is one letter away: probably a typo, so ask
-      final close = closeWords != null && word.runes.length > 2 ? closeWords(word) : const <String>[];
-      if (close.isNotEmpty && !await isKnown(word)) {
-        out.add(SpellIssue(m.start, m.end, word, SpellKind.suspect, close));
+      if (v != null && v.k == 'mistake' && v.fix.isNotEmpty && !await isKnown(word)) {
+        out.add(SpellIssue(m.start, m.end, word, SpellKind.mistake, v.fix));
         continue;
       }
-      if (unknown && word.runes.length > 2 && !await isKnown(word)) out.add(SpellIssue(m.start, m.end, word, SpellKind.unknown, const []));
+      // the engine analyses it, it is common, or it is short
+      if (v?.k == 'ok' || (common?.isCommon(word) ?? false) || aksharaCount(plainWord(word)) < 2) continue;
+      if (await isKnown(word)) continue;
+      // a likely typo: one small edit from a common word
+      final fix = common != null ? typoFixes(word, v?.fix ?? const [], common) : const <String>[];
+      // two aksharas: only an unlisted word next to a very common one
+      if (fix.isNotEmpty && common != null && (aksharaCount(plainWord(word)) >= 3 || (common.rank(word) < 0 && common.rank(fix.first) < _shortTop))) {
+        // two or three known parts joined that happen to sit near a common word: fine
+        if (await isCompound(plainWord(word), part, knownLast: lastPart)) continue;
+        out.add(SpellIssue(m.start, m.end, word, SpellKind.suspect, fix));
+        continue;
+      }
+      if (unknown && word.runes.length > 2) out.add(SpellIssue(m.start, m.end, word, SpellKind.unknown, (v?.fix ?? const <String>[]).take(4).toList()));
     }
     out.sort((a, b) => a.from.compareTo(b.from));
     return out;

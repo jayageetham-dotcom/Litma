@@ -5,7 +5,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { BookA, Bold, ClipboardPaste, ClipboardType, Copy, Italic, Keyboard, Repeat2, RemoveFormatting, Scissors, Sparkles, TextSelect, Trash2, Underline } from "lucide-react";
 import { issueAt, type DocIssue } from "@/extensions/writing-aids";
 import { boldIsOn } from "@/extensions/bold";
-import { addMyWord, ignoreWord } from "@/lib/spell";
+import { addMyWord } from "@/lib/spell";
 import { applyFix } from "@/lib/spell-history";
 import { desktop } from "@/lib/desktop";
 import { useT } from "@/i18n/react";
@@ -173,8 +173,7 @@ export function EditorContextMenu({ editor, onLookUp, onRhymes, onAskAI, onShort
         },
       }),
     );
-    items.push({ kind: "item", id: "ignore", label: t("check.ignore"), run: () => issue.kind !== "punct" && ignoreWord(issue.text) });
-    if (issue.kind !== "unicode" && issue.kind !== "punct") items.push({ kind: "item", id: "keep", label: t("check.keep"), run: () => addMyWord(issue.text) });
+    if (issue.kind !== "unicode" && issue.kind !== "punct") items.push({ kind: "item", id: "addMine", label: t("check.addMine"), run: () => addMyWord(issue.text) });
     items.push({ kind: "sep" });
   }
   items.push(

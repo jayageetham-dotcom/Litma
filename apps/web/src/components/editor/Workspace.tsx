@@ -44,7 +44,7 @@ import { TimerChip } from "./TimerChip";
 import { CheckPanel } from "./CheckPanel";
 import { ReadAloudPanel } from "./ReadAloudPanel";
 import { recheckSpelling } from "@/extensions/writing-aids";
-import { SPELL_EVENT, blockChecker, setStoryWords, setWorkIgnored, spellPrefs } from "@/lib/spell";
+import { SPELL_EVENT, blockChecker, learnFromWorks, loadMyWords, setStoryWords, setWorkIgnored, spellPrefs } from "@/lib/spell";
 import { setStoryNames } from "@/lib/manglish-words";
 import { ownWordsFrom } from "@litma/shared/manglish-rank";
 import { timerWords } from "@/lib/timer";
@@ -57,13 +57,13 @@ import { ReplaceStep } from "@tiptap/pm/transform";
 import { Sheet } from "@/components/ui/Sheet";
 import { useKeyboardInset, useScreen } from "@/lib/useLayout";
 import { ManglishPopup } from "./ManglishPopup";
-import { SpellSuggest } from "./SpellSuggest";
+import { SpellSuggest, SpellToast } from "./SpellSuggest";
 import { toMalayalam } from "@/components/ScriptField";
 import { AIPanel, HistoryPanel, InboxPanel, KeysPanel, OutlinePanel, PagePanel } from "./Panels";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { store } from "@/lib/store";
 import { docClasses, templateFor } from "@/lib/templates";
-import { currentTitle, keepOnClose, sameDay, shortDate } from "@litma/shared/forms";
+import { currentTitle, journalTitle, keepOnClose, sameDay, shortDate } from "@litma/shared/forms";
 import { JournalExport } from "./JournalExport";
 import { listJournals } from "@/lib/journals";
 import { fillCastList } from "@/extensions/drama";
@@ -91,19 +91,19 @@ type PanelId = "ai" | "dict" | "saved" | "rhyme" | "metre" | "check" | "read" | 
 /** `tint`: the soft home-page colour of each tool's icon in the rail (icons only; labels stay neutral). */
 /** `labelKey` / `shortKey`: the name from the strings files (newer panels); the rest are still inline. */
 const PANELS: { id: PanelId; label: string; short: string; labelKey?: MessageKey; shortKey?: MessageKey; icon: React.ComponentType<{ size?: number }>; tint: string }[] = [
-  { id: "ai", short: "AI", label: "AI companion", icon: Sparkles, tint: "text-tint-violet" },
-  { id: "dict", short: "Dictionary", label: "Dictionary & thesaurus", icon: BookA, tint: "text-tint-tangerine" },
-  { id: "saved", short: "Saved", label: "Saved words", icon: Bookmark, tint: "text-tint-coral" },
-  { id: "rhyme", short: "Rhymes", label: "Rhymes (പ്രാസം)", icon: Repeat2, tint: "text-tint-sky" },
+  { id: "ai", short: "AI", label: "AI companion", labelKey: "app.panels.ai", shortKey: "app.tiles.ai", icon: Sparkles, tint: "text-tint-violet" },
+  { id: "dict", short: "Dictionary", label: "Dictionary & thesaurus", labelKey: "app.panels.dict", shortKey: "app.tiles.dict", icon: BookA, tint: "text-tint-tangerine" },
+  { id: "saved", short: "Saved", label: "Saved words", labelKey: "app.panels.saved", shortKey: "app.tiles.saved", icon: Bookmark, tint: "text-tint-coral" },
+  { id: "rhyme", short: "Rhymes", label: "Rhymes (പ്രാസം)", labelKey: "app.panels.rhyme", shortKey: "app.tiles.rhyme", icon: Repeat2, tint: "text-tint-sky" },
   { id: "metre", short: "Metre", label: "Metre (വൃത്തം)", labelKey: "metre.panel", shortKey: "metre.tile", icon: AudioLines, tint: "text-tint-violet" },
-  { id: "check", short: "Check", label: "Spelling and grammar", icon: SpellCheck, tint: "text-tint-coral" },
-  { id: "read", short: "Listen", label: "Read aloud", icon: Volume2, tint: "text-tint-lime" },
-  { id: "goals", short: "Goals", label: "Goal and timer", icon: Target, tint: "text-tint-tangerine" },
-  { id: "inbox", short: "Inbox", label: "Assistant inbox (MCP)", icon: Inbox, tint: "text-tint-violet" },
-  { id: "story", short: "Story", label: "Story World", icon: NotebookPen, tint: "text-tint-lime" },
-  { id: "history", short: "History", label: "Version history", icon: HistoryIcon, tint: "text-tint-sky" },
-  { id: "keys", short: "Keyboard", label: "Malayalam keyboard", icon: Keyboard, tint: "text-tint-tangerine" },
-  { id: "page", short: "Page", label: "Page & type", icon: Settings2, tint: "text-tint-coral" },
+  { id: "check", short: "Check", label: "Spelling and grammar", labelKey: "app.panels.check", shortKey: "app.tiles.check", icon: SpellCheck, tint: "text-tint-coral" },
+  { id: "read", short: "Listen", label: "Read aloud", labelKey: "app.panels.read", shortKey: "app.tiles.read", icon: Volume2, tint: "text-tint-lime" },
+  { id: "goals", short: "Goals", label: "Goal and timer", labelKey: "app.panels.goals", shortKey: "app.tiles.goals", icon: Target, tint: "text-tint-tangerine" },
+  { id: "inbox", short: "Inbox", label: "Assistant inbox (MCP)", labelKey: "app.panels.inbox", shortKey: "app.tiles.inbox", icon: Inbox, tint: "text-tint-violet" },
+  { id: "story", short: "Story", label: "Story World", labelKey: "app.panels.story", shortKey: "app.tiles.story", icon: NotebookPen, tint: "text-tint-lime" },
+  { id: "history", short: "History", label: "Version history", labelKey: "app.panels.history", shortKey: "app.tiles.history", icon: HistoryIcon, tint: "text-tint-sky" },
+  { id: "keys", short: "Keyboard", label: "Malayalam keyboard", labelKey: "app.panels.keys", shortKey: "app.tiles.keys", icon: Keyboard, tint: "text-tint-tangerine" },
+  { id: "page", short: "Page", label: "Page & type", labelKey: "app.panels.page", shortKey: "app.tiles.page", icon: Settings2, tint: "text-tint-coral" },
 ];
 
 type SaveState = SaveStatus;
@@ -146,6 +146,18 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
   const [neighbours, setNeighbours] = useState<{ prev: LitmaDoc | null; next: LitmaDoc | null } | null>(null);
   const [editedAt, setEditedAt] = useState(initial.updated_at);
   const [tiny, setTiny] = useState(false);
+  /** under 400 px the phone's save line uses its short words */
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 399px)");
+    const on = () => setNarrow(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  /** a touch screen with no mouse: no physical keyboard to map (More hides the keyboard map) */
+  const [touchOnly, setTouchOnly] = useState(false);
+  useEffect(() => setTouchOnly(window.matchMedia("(hover: none)").matches), []);
   useEffect(() => {
     const m = window.matchMedia("(max-width: 359px)");
     const on = () => setTiny(m.matches);
@@ -159,7 +171,8 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
     listJournals()
       .then((list) => {
         const at = list.findIndex((d) => d.id === initial.id);
-        if (live) setNeighbours({ prev: at > 0 ? list[at - 1] : null, next: at >= 0 ? (list[at + 1] ?? null) : null });
+        // the arrows follow the Journals list (newest at the top): ‹ opens the newer journal, › the older (owner, 29 Nov)
+        if (live) setNeighbours({ prev: at >= 0 ? (list[at + 1] ?? null) : null, next: at > 0 ? list[at - 1] : null });
       })
       .catch(() => live && setNeighbours({ prev: null, next: null }));
     return () => {
@@ -231,10 +244,13 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
     },
     [initial.id]
   );
-  // "Ignore" on a spelling is kept with this work, so a refresh or another device keeps it
+  // words accepted with "Ignore" before Nov 2026 stay accepted; the writer's own words load with
+  // the account, and the words they use in their other works count as known
   useEffect(() => {
-    setWorkIgnored(settingsRef.current.spellIgnored ?? [], (words) => updateSettingsRef.current({ spellIgnored: words }));
-    return () => setWorkIgnored([], null);
+    setWorkIgnored(settingsRef.current.spellIgnored ?? []);
+    void loadMyWords();
+    void learnFromWorks(initial.id);
+    return () => setWorkIgnored([]);
   }, [initial.id]);
   /** A new work stays "pristine" until it has its own title or any text (shared `keepOnClose`); pristine works are discarded on close. */
   const pristine = useRef(!!initial.settings.pristine);
@@ -672,26 +688,27 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
 
   const currentDoc = (): LitmaDoc => ({ ...docRef.current, title, settings, content: editor?.getJSON() ?? docRef.current.content });
 
-  const exportItems: { label: string; hint?: string; run: () => void }[] = [
+  const exportItems: { id: string; label: string; hint?: string; run: () => void }[] = [
     {
-      label: "PDF, print-ready pages",
+      id: "pdf",
+      label: t("app.chrome.exportPdf"),
       run: async () => {
         await saver.current?.flush();
         window.open(`${BASE}/print/?doc=${initial.id}&auto=1`, "_blank");
       },
     },
-    { label: "Quick print", hint: "Ctrl+P", run: () => window.print() },
-    { label: "Word (.docx)", run: () => exportDocx(currentDoc()) },
-    { label: "Markdown (.md)", run: () => exportMarkdown(currentDoc()) },
-    { label: "Plain text (.txt)", run: () => exportText(currentDoc()) },
-    { label: "Web page (.html)", run: () => exportHTML(currentDoc()) },
+    { id: "print", label: t("app.chrome.quickPrint"), hint: "Ctrl+P", run: () => window.print() },
+    { id: "docx", label: t("app.chrome.exportWord"), run: () => exportDocx(currentDoc()) },
+    { id: "md", label: t("app.chrome.exportMd"), run: () => exportMarkdown(currentDoc()) },
+    { id: "txt", label: t("app.chrome.exportTxt"), run: () => exportText(currentDoc()) },
+    { id: "html", label: t("app.chrome.exportHtml"), run: () => exportHTML(currentDoc()) },
   ];
 
-  /** ‹ and › beside a journal's title; disabled (in place) at either end and until the neighbours are known. */
+  /** ‹ (newer) and › (older) beside a journal's title; disabled (in place) at either end and until the neighbours are known. */
   const journalNav = (dir: "prev" | "next") => {
     const other = neighbours ? neighbours[dir] : null;
     const Icon = dir === "prev" ? ChevronLeft : ChevronRight;
-    const label = other ? t(dir === "prev" ? "journals.prev" : "journals.next", { date: shortDate(other.created_at) }) : neighbours ? t(dir === "prev" ? "journals.first" : "journals.latest") : "";
+    const label = other ? t(dir === "prev" ? "journals.prev" : "journals.next", { date: shortDate(other.created_at) }) : neighbours ? t(dir === "prev" ? "journals.latest" : "journals.first") : "";
     return (
       // the tooltip sits on a wrapper, since a disabled button gets no hover
       <span title={label} className="inline-flex shrink-0">
@@ -700,7 +717,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
           className={`btn btn-ghost shrink-0 !p-0 ${phone ? "size-11" : "size-8"} justify-center disabled:!bg-transparent disabled:text-[var(--disabled-ink)] disabled:opacity-55`}
           disabled={!other}
           aria-disabled={!other}
-          aria-label={label || (dir === "prev" ? t("journals.first") : t("journals.latest"))}
+          aria-label={label || (dir === "prev" ? t("journals.latest") : t("journals.first"))}
           onClick={() => other && openJournal(other.id)}
         >
           <Icon size={phone ? 22 : 18} aria-hidden />
@@ -753,23 +770,27 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
 
   const saveText = settings.pristine
     ? phone
-      ? "Empty, discarded if you leave"
-      : "Empty pages are discarded when you leave"
+      ? narrow
+        ? t("app.editor.emptyShort")
+        : t("app.editor.empty")
+      : t("app.editor.emptyLong")
     : save === "saving"
-      ? "Saving…"
+      ? t("app.editor.saving")
       : save === "dirty"
         ? phone
-          ? "Saved on device · syncing"
-          : "Saved on this device · syncing"
+          ? t("app.editor.dirtyShort")
+          : t("app.editor.dirty")
         : save === "offline" || save === "local"
           ? phone
-            ? "Offline, safe on this device"
-            : "Offline. Safe on this device, will sync when back online"
+            ? t("app.editor.localShort")
+            : t("app.editor.local")
           : store.isCloud()
             ? phone
-              ? "Saved"
-              : "All changes saved"
-            : "Saved in this browser";
+              ? t("app.editor.savedShort")
+              : t("app.editor.saved")
+            : phone
+              ? t("app.editor.savedShort")
+              : t("app.editor.savedBrowser");
 
   const panelBody = (id: PanelId) =>
     editor && (
@@ -825,15 +846,15 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
       {/* ── Top bar ── */}
       {!focus && (
         <header className="no-print relative z-50 flex items-center gap-1 border-b border-line bg-header px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] md:gap-2 md:px-3 md:py-2">
-          <button onClick={goToDesk} className={`btn btn-ghost !p-2 ${phone ? "size-11 shrink-0 justify-center" : ""}`} title="Back to desk" aria-label="Back to desk">
+          <button onClick={goToDesk} className={`btn btn-ghost !p-2 ${phone ? "size-11 shrink-0 justify-center" : ""}`} title={t("app.chrome.backToDesk")} aria-label={t("app.chrome.backToDesk")}>
             <ArrowLeft size={phone ? 20 : 18} />
           </button>
-          {journal && journalNav("prev")}
-          {/* tablet and up: a fixed width, so › stays in one place from journal to journal */}
-          <div className={journal && !phone ? "w-[min(36rem,40vw)] min-w-0 shrink" : "min-w-0 flex-1"}>
+          <div className="min-w-0 flex-1">
             <div className="group/title relative max-w-xl">
             <input
               value={title}
+              // an untitled journal shows its started date, so the title line is never blank (audit W08)
+              placeholder={journal ? journalTitle(initial.created_at) : undefined}
               autoCapitalize={mode === "manglish" ? "off" : "sentences"}
               autoCorrect={mode === "manglish" ? "off" : "on"}
               onFocus={() => {
@@ -897,7 +918,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
                 saver.current?.touch();
               }}
               className={`w-full max-w-xl truncate rounded-md bg-transparent px-1.5 py-0.5 text-[1rem] font-semibold hover:bg-subtle focus:bg-subtle focus:outline-none md:text-[1.05rem] ${title ? "focus:pr-8" : ""}`}
-              aria-label="Title"
+              aria-label={t("app.chrome.title")}
             />
             {title && (
               <button
@@ -961,8 +982,8 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
               <span className="font-semibold text-highlight">{template.ml}</span>
               {phone ? (
                 <span>
-                  {stats.words.toLocaleString("en-IN")} {stats.words === 1 ? "word" : "words"}
-                  {!pageless && ` · ${stats.pages} ${stats.pages === 1 ? "page" : "pages"}`}
+                  {t("common.words", { count: stats.words })}
+                  {!pageless && ` · ${t("common.pages", { count: stats.pages })}`}
                 </span>
               ) : (
                 <span>{settings.pageSize}</span>
@@ -973,12 +994,17 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
             </div>
             )}
           </div>
-          {journal && journalNav("next")}
-          {journal && !phone && <div className="flex-1" />}
+          {/* journals: ‹ › as one small pair at the end of the title (owner, 29 Nov: beside ← they looked like two back buttons) */}
+          {journal && (
+            <div role="group" aria-label={t("journals.title")} className="flex shrink-0 items-center gap-0.5">
+              {journalNav("prev")}
+              {journalNav("next")}
+            </div>
+          )}
 
           <TimerChip onOpen={() => openPanel("goals")} />
           {phone ? (
-            journal && tiny ? null : <button className={`btn btn-ghost !p-2 ${panel === "ai" ? "text-accent" : ""}`} onClick={() => openPanel(panel === "ai" ? null : "ai")} aria-label="AI companion">
+            journal && tiny ? null : <button className={`btn btn-ghost size-11 shrink-0 justify-center !p-0 ${panel === "ai" ? "text-accent" : ""}`} onClick={() => openPanel(panel === "ai" ? null : "ai")} aria-label={t("app.panels.ai")}>
               <Sparkles size={20} />
             </button>
           ) : (
@@ -991,7 +1017,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
                   aria-expanded={journal ? journalExport : menu === "export"}
                   aria-haspopup={journal ? "dialog" : "menu"}
                 >
-                  <Download size={16} /> <span className="hidden lg:inline">Export</span>
+                  <Download size={16} /> <span className="hidden lg:inline">{t("app.chrome.export")}</span>
                 </button>
                 {menu === "export" && !journal && (
                   <Menu onClose={() => setMenu(null)}>
@@ -1004,7 +1030,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
               {/* journals are never shared by link */}
               {!journal && <div className="relative">
                 <button className="btn btn-ghost !px-2.5" data-menu-button onClick={() => setMenu(menu === "share" ? null : "share")} aria-expanded={menu === "share"}>
-                  <Share2 size={16} /> <span className="hidden lg:inline">Share</span>
+                  <Share2 size={16} /> <span className="hidden lg:inline">{t("app.chrome.share")}</span>
                 </button>
                 {menu === "share" && (
                   <Menu onClose={() => setMenu(null)} wide>
@@ -1013,10 +1039,10 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
                 )}
               </div>}
               <ThemeToggle />
-              <button className="btn btn-ghost !p-2 text-sm font-semibold" onClick={() => setShowKeys(true)} title="Keyboard shortcuts (Ctrl+/)" aria-label="Keyboard shortcuts">
+              <button className="btn btn-ghost !p-2 text-sm font-semibold" onClick={() => setShowKeys(true)} title={`${t("app.chrome.shortcuts")} (Ctrl+/)`} aria-label={t("app.chrome.shortcuts")}>
                 ?
               </button>
-              <button className="btn btn-ghost !p-2" onClick={() => setFocus(true)} title="Focus mode (Ctrl+Shift+F)" aria-label="Focus mode">
+              <button className="btn btn-ghost !p-2" onClick={() => setFocus(true)} title={`${t("app.chrome.focusMode")} (Ctrl+Shift+F)`} aria-label={t("app.chrome.focusMode")}>
                 <Maximize2 size={17} />
               </button>
             </>
@@ -1117,6 +1143,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
             {/* phones show the suggestions on the keyboard strip instead (below) */}
             {editor && !keyboardStrip && <ManglishPopup editor={editor} />}
             {editor && !keyboardStrip && <SpellSuggest editor={editor} />}
+            {editor && <SpellToast />}
             {editor && !phone && (
               <EditorContextMenu
                 editor={editor}
@@ -1136,7 +1163,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
           </main>
 
           {!focus && screen === "tablet" && outline && editor && (
-            <Sheet mode="drawer" side="left" title="Contents" onClose={() => setOutline(false)}>
+            <Sheet mode="drawer" side="left" title={t("app.tiles.contents")} onClose={() => setOutline(false)}>
               <OutlinePanel editor={editor} title={false} labelsEn={settings.headingLabels === "en"} />
             </Sheet>
           )}
@@ -1156,7 +1183,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
         {/* ── Side rail (tablet and up) ── */}
         {!focus && !phone && (
           // Collapsed it's a thin icon rail; hovering (or tabbing into) it slides out labels over the page.
-          <nav className="group/rail no-print relative w-12 shrink-0" aria-label="Panels">
+          <nav className="group/rail no-print relative w-12 shrink-0" aria-label={t("app.chrome.panels")}>
             <div className="scrollbar-none absolute inset-y-0 right-0 z-40 flex w-12 flex-col gap-0.5 overflow-y-auto overflow-x-hidden border-l border-line bg-surface px-1.5 py-2 transition-[width,box-shadow] duration-200 ease-out group-hover/rail:w-56 group-hover/rail:shadow-[var(--pop-shadow)] group-hover/rail:delay-150 group-has-[:focus-visible]/rail:w-56 group-has-[:focus-visible]/rail:shadow-[var(--pop-shadow)]">
               {/* grouped like the phone's More sheet: write, words, plan and assist, page, review and share */}
               {(() => {
@@ -1165,10 +1192,10 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
                   return <RailBtn key={p.id} active={panel === p.id} onClick={() => setPanel(panel === p.id ? null : p.id)} label={panelLabel(p.id)} icon={p.icon} tint={p.tint} badge={p.id === "inbox" ? inboxCount : 0} />;
                 };
                 const groups: [string, React.ReactNode[]][] = [
-                  [t("app.tools.groupWrite"), [<RailBtn key="outline" active={outline} onClick={() => setOutline((o) => !o)} label="Outline" hint="Chapters and headings" icon={ListTree} tint="text-tint-sky" />, tool("story"), tool("dict")]],
+                  [t("app.tools.groupWrite"), [<RailBtn key="outline" active={outline} onClick={() => setOutline((o) => !o)} label={t("app.tiles.contents")} hint={t("app.chrome.outlineHint")} icon={ListTree} tint="text-tint-sky" />, tool("story"), tool("dict")]],
                   [t("app.tools.groupWords"), [tool("saved"), tool("rhyme"), ...(template.metre ? [tool("metre")] : []), tool("check"), tool("keys")]],
                   [t("app.tools.groupPlan"), [tool("ai"), tool("inbox"), tool("goals")]],
-                  [t("app.tools.groupPage"), [tool("page"), <RailBtn key="typewriter" active={typewriter} onClick={() => setTypewriter((tw) => !tw)} label="Typewriter scrolling" hint="While you type, keep the line you are writing in the middle of the screen" icon={TypewriterIcon} tint="text-tint-lime" />]],
+                  [t("app.tools.groupPage"), [tool("page"), <RailBtn key="typewriter" active={typewriter} onClick={() => setTypewriter((tw) => !tw)} label={t("app.chrome.typewriter")} hint={t("app.chrome.typewriterHint")} icon={TypewriterIcon} tint="text-tint-lime" />]],
                   [
                     t("app.tools.groupShare"),
                     [
@@ -1176,9 +1203,9 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
                       tool("history"),
                       ...(store.isCloud() && shareId && isPublic && !journal
                         ? [
-                            <a key="reader" href={`${BASE}/read/?s=${shareId}`} target="_blank" rel="noreferrer" className="flex h-9 shrink-0 items-center gap-3 rounded-lg px-[9px] text-muted hover:bg-subtle hover:text-ink" aria-label="Open reader view">
+                            <a key="reader" href={`${BASE}/read/?s=${shareId}`} target="_blank" rel="noreferrer" className="flex h-9 shrink-0 items-center gap-3 rounded-lg px-[9px] text-muted hover:bg-subtle hover:text-ink" aria-label={t("app.chrome.readerView")}>
                               <Eye size={17} className="shrink-0" />
-                              <span className="whitespace-nowrap text-[13px] opacity-0 transition-opacity group-hover/rail:opacity-100 group-has-[:focus-visible]/rail:opacity-100">Reader view</span>
+                              <span className="whitespace-nowrap text-[13px] opacity-0 transition-opacity group-hover/rail:opacity-100 group-has-[:focus-visible]/rail:opacity-100">{t("app.chrome.reader")}</span>
                             </a>,
                           ]
                         : []),
@@ -1210,19 +1237,19 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
         </Sheet>
       )}
       {phone && phoneSheet === "format" && editor && (
-        <Sheet mode="sheet" bottomOffset={kb} title="Format" onClose={() => setPhoneSheet(null)}>
+        <Sheet mode="sheet" bottomOffset={kb} title={t("app.tiles.format")} onClose={() => setPhoneSheet(null)}>
           <Toolbar editor={editor} template={template} mode={mode} onMode={changeMode} onFind={() => { setPhoneSheet(null); setFindOpen(true); }} variant="sheet" metre={metreToggle} onFillCast={initial.kind === "drama" ? () => { setPhoneSheet(null); fillCast(); } : undefined} />
         </Sheet>
       )}
       {phone && phoneSheet === "outline" && editor && (
-        <Sheet mode="sheet" bottomOffset={kb} title="Contents" onClose={() => setPhoneSheet(null)}>
+        <Sheet mode="sheet" bottomOffset={kb} title={t("app.tiles.contents")} onClose={() => setPhoneSheet(null)}>
           <div onClickCapture={(e) => (e.target as HTMLElement).closest("button") && setTimeout(() => setPhoneSheet(null), 120)}>
             <OutlinePanel editor={editor} title={false} labelsEn={settings.headingLabels === "en"} />
           </div>
         </Sheet>
       )}
       {phone && phoneSheet === "more" && (
-        <Sheet mode="sheet" bottomOffset={kb} title="More" onClose={() => setPhoneSheet(null)}>
+        <Sheet mode="sheet" bottomOffset={kb} title={t("app.chrome.more")} onClose={() => setPhoneSheet(null)}>
           {/* grouped like the phone app's tools sheet: words, planning, the page, then review */}
           {(() => {
             const panel = (id: PanelId) => {
@@ -1230,29 +1257,29 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
               return <Tile key={p.id} icon={p.icon} label={p.shortKey ? t(p.shortKey) : p.short} tint={p.tint} badge={p.id === "inbox" ? inboxCount : 0} onClick={() => openPanel(p.id)} />;
             };
             const groups: [string, React.ReactNode[]][] = [
-              [t("app.tools.groupWords"), [panel("saved"), panel("rhyme"), ...(template.metre ? [panel("metre")] : []), panel("check"), panel("keys")]],
-              [t("app.tools.groupPlan"), [panel("ai"), panel("inbox"), panel("goals")]],
+              // the keyboard map only helps with a physical keyboard: touch phones type with their own (it stays in the rail)
+              [t("app.tools.groupWords"), [panel("saved"), panel("rhyme"), ...(template.metre ? [panel("metre")] : []), panel("check"), ...(touchOnly ? [] : [panel("keys")])]],
+              [t("app.tools.groupPlan"), [panel("ai"), panel("inbox"), panel("goals"), <Tile key="focus" icon={Maximize2} label={t("app.tiles.focus")} onClick={() => { setPhoneSheet(null); setFocus(true); }} />]],
               [t("app.tools.groupPage"), [
                 panel("page"),
                 <Tile key="pages" icon={Files} label={t("editor.pages.tile")} tint="text-tint-sky" active={phonePages} onClick={() => { togglePhonePages(); setPhoneSheet(null); }} />,
-                <Tile key="find" icon={Search} label="Find" tint="text-tint-tangerine" onClick={() => { setPhoneSheet(null); setFindOpen(true); }} />,
-                <Tile key="typewriter" icon={TypewriterIcon} label="Typewriter" tint="text-tint-lime" active={typewriter} onClick={() => setTypewriter((t) => !t)} />,
-                <Tile key="focus" icon={Maximize2} label="Focus" onClick={() => { setPhoneSheet(null); setFocus(true); }} />,
+                <Tile key="find" icon={Search} label={t("app.tiles.find")} tint="text-tint-tangerine" onClick={() => { setPhoneSheet(null); setFindOpen(true); }} />,
+                <Tile key="typewriter" icon={TypewriterIcon} label={t("app.tiles.typewriter")} tint="text-tint-lime" active={typewriter} onClick={() => setTypewriter((t) => !t)} />,
               ]],
               [t("app.tools.groupShare"), [
                 panel("read"),
                 panel("history"),
-                ...(store.isCloud() && shareId && isPublic && !journal ? [<Tile key="reader" icon={Eye} label="Reader" onClick={() => window.open(`${BASE}/read/?s=${shareId}`, "_blank")} />] : []),
+                ...(store.isCloud() && shareId && isPublic && !journal ? [<Tile key="reader" icon={Eye} label={t("app.chrome.reader")} onClick={() => window.open(`${BASE}/read/?s=${shareId}`, "_blank")} />] : []),
               ]],
             ];
             return groups.map(([label, tiles], i) => (
               <div key={label}>
-                <h3 className={`mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted ${i ? "mt-4" : ""}`}>{label}</h3>
+                <h3 className={`mb-1.5 text-[13px] font-semibold text-ink ${i ? "mt-4" : ""}`}>{label}</h3>
                 <div className="grid grid-cols-4 gap-1.5">{tiles}</div>
               </div>
             ));
           })()}
-          <h3 className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-muted">Export</h3>
+          <h3 className="mb-1.5 mt-5 text-[13px] font-semibold text-ink">{t("app.chrome.export")}</h3>
           {journal ? (
             <div className="overflow-hidden rounded-xl border border-line bg-paper">
               <button onClick={() => { setPhoneSheet(null); setJournalExport(true); }} className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left text-sm active:bg-subtle">
@@ -1261,7 +1288,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
             </div>
           ) : (
           <div className="overflow-hidden rounded-xl border border-line bg-paper">
-            {exportItems.filter((x) => x.label !== "Quick print").map((x) => (
+            {exportItems.filter((x) => x.id !== "print").map((x) => (
               <button key={x.label} onClick={x.run} className="flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left text-sm last:border-0 active:bg-subtle">
                 <FileText size={16} className="text-muted" /> {x.label}
               </button>
@@ -1270,7 +1297,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
           )}
           {!journal && (
             <>
-              <h3 className="mb-1.5 mt-5 text-xs font-semibold uppercase tracking-wide text-muted">Share</h3>
+              <h3 className="mb-1.5 mt-5 text-[13px] font-semibold text-ink">{t("app.chrome.share")}</h3>
               <div className="rounded-xl border border-line bg-paper p-3">{shareBody}</div>
             </>
           )}
@@ -1312,12 +1339,12 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
             <MobileSelectionBar editor={editor} onLookUp={() => openWithSelection("dict")} onAskAI={() => openWithSelection("ai")} onClear={clearSelection} />
           </div>
         )}
-        <nav className="no-print safe-bottom grid grid-cols-5 border-t border-line bg-paper" aria-label="Writing tools">
-          <TabBtn icon={Type} label="Format" active={phoneSheet === "format"} onClick={() => { setPanel(null); setPhoneSheet(phoneSheet === "format" ? null : "format"); }} />
-          <TabBtn icon={ListTree} label="Contents" active={phoneSheet === "outline"} onClick={() => { setPanel(null); setPhoneSheet(phoneSheet === "outline" ? null : "outline"); }} />
-          <TabBtn icon={NotebookPen} label="Story" active={panel === "story"} onClick={() => openPanel(panel === "story" ? null : "story")} />
-          <TabBtn icon={BookA} label="Dictionary" active={panel === "dict"} onClick={() => openPanel(panel === "dict" ? null : "dict")} />
-          <TabBtn icon={MoreHorizontal} label="More" active={phoneSheet === "more"} badge={inboxCount} onClick={() => { setPanel(null); setPhoneSheet(phoneSheet === "more" ? null : "more"); }} />
+        <nav className="no-print safe-bottom grid grid-cols-5 border-t border-line bg-paper" aria-label={t("app.chrome.writingTools")}>
+          <TabBtn icon={Type} label={t("app.tiles.format")} active={phoneSheet === "format"} onClick={() => { setPanel(null); setPhoneSheet(phoneSheet === "format" ? null : "format"); }} />
+          <TabBtn icon={ListTree} label={t("app.tiles.contents")} active={phoneSheet === "outline"} onClick={() => { setPanel(null); setPhoneSheet(phoneSheet === "outline" ? null : "outline"); }} />
+          <TabBtn icon={NotebookPen} label={t("app.tiles.story")} active={panel === "story"} onClick={() => openPanel(panel === "story" ? null : "story")} />
+          <TabBtn icon={BookA} label={t("app.tiles.dict")} active={panel === "dict"} onClick={() => openPanel(panel === "dict" ? null : "dict")} />
+          <TabBtn icon={MoreHorizontal} label={t("app.chrome.more")} active={phoneSheet === "more"} badge={inboxCount} onClick={() => { setPanel(null); setPhoneSheet(phoneSheet === "more" ? null : "more"); }} />
         </nav>
         </div>
       ))}
@@ -1431,7 +1458,7 @@ function TabBtn({ icon: Icon, label, active, onClick, badge = 0 }: { icon: React
 
 function Tile({ icon: Icon, label, onClick, active, badge = 0, tint = "" }: { icon: React.ComponentType<{ size?: number }>; label: string; onClick: () => void; active?: boolean; badge?: number; tint?: string }) {
   return (
-    <button onClick={onClick} aria-pressed={active} className={`relative flex flex-col items-center gap-1.5 rounded-xl px-1 py-3 text-[11.5px] leading-tight ${active ? "bg-accent-soft text-accent" : "bg-paper text-ink active:bg-subtle"}`}>
+    <button onClick={onClick} aria-pressed={active} className={`relative flex flex-col items-center gap-1.5 rounded-xl px-1 py-3 text-[11.5px] leading-tight ${active ? "bg-accent-soft text-accent" : "bg-dialog-well text-ink active:bg-subtle"}`}>
       <span className={active ? "" : tint}>
         <Icon size={20} />
       </span>

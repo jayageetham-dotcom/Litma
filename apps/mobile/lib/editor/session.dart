@@ -129,6 +129,21 @@ class EditorSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Take this word's marks off now (it was just added to the writer's words; the next check
+  /// leaves it alone).
+  void hideSpellMarks(String word) {
+    for (final c in _controllers.values) {
+      if (c.spellIssues.any((i) => i.text == word)) c.setSpellIssues([for (final i in c.spellIssues) if (i.text != word) i]);
+    }
+    notifyListeners();
+  }
+
+  /// Close on a broken letter: its marks are left alone for this visit; nothing is saved.
+  void dismissSpelling(String word) {
+    _ignoredNow.add(word);
+    hideSpellMarks(word);
+  }
+
   /// Undo of an Ignore: the word is marked again in this work.
   void unignoreSpelling(String word) {
     _ignoredNow.remove(word);

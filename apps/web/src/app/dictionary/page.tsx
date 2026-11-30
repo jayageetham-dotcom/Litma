@@ -53,8 +53,8 @@ function Dictionary() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-2.5">
           <Logo />
           <div className="flex items-center gap-1">
-            <ThemeToggle />
-            <HomeNav />
+            <ThemeToggle className="max-md:size-11 max-md:justify-center" />
+            <HomeNav phoneTabs />
           </div>
         </div>
       </header>
@@ -62,19 +62,30 @@ function Dictionary() {
         <h1 className="text-[1.9rem] font-bold leading-tight sm:text-[2.5rem]" style={{ fontFamily: "'Anek Malayalam'" }}>
           നിഘണ്ടു
         </h1>
-        <p className="mt-3 max-w-2xl text-[1.05rem] leading-relaxed text-muted">{t("nattarivu.pageIntro")}</p>
+        {/* phones: two lines of the intro, so the search box stays near the top */}
+        <p className="mt-3 max-w-2xl text-[1.05rem] leading-relaxed text-muted max-md:line-clamp-2">{t("nattarivu.pageIntro")}</p>
 
-        <div className="mt-8 inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-subtle p-1 text-sm" role="tablist">
+        {/* phones: three text tabs share the row and Saved is a bookmark icon with its count; nothing scrolls (audit W03) */}
+        <div className="mt-8 grid w-full grid-cols-[1fr_1fr_1fr_auto] gap-1 rounded-full bg-subtle p-1 text-sm max-[359px]:text-[13px] sm:inline-flex sm:w-auto sm:max-w-full" role="tablist">
           {tabs.map(({ v, label, wideToo }) => (
             <button
               key={v}
               role="tab"
               aria-selected={view === v}
+              aria-label={v === "saved" ? label : undefined}
               onClick={() => go(v === "lookup" ? (word ? { w: word } : {}) : { view: v }, false)}
-              className={`shrink-0 rounded-full px-4 py-1.5 transition-colors ${wideToo ? "" : "lg:hidden"} ${view === v ? "bg-switch font-semibold text-ink shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "text-muted hover:text-ink"}`}
+              className={`min-w-0 whitespace-nowrap rounded-full px-2 py-1.5 transition-colors max-md:min-h-11 sm:px-4 ${v === "saved" ? "flex items-center justify-center gap-1 max-sm:px-3" : ""} ${wideToo ? "" : "lg:hidden"} ${view === v ? "bg-switch font-semibold text-ink shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "text-muted hover:text-ink"}`}
               style={v === "nattarivu" || v === "rhyme" ? { fontFamily: "'Anek Malayalam'", fontSize: "15px" } : undefined}
             >
-              {label}
+              {v === "saved" ? (
+                <>
+                  <Bookmark size={16} aria-hidden className="sm:hidden" />
+                  <span className="sm:hidden" aria-hidden>{items?.length ?? 0}</span>
+                  <span className="max-sm:hidden">{label}</span>
+                </>
+              ) : (
+                label
+              )}
             </button>
           ))}
         </div>

@@ -3,8 +3,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { issueAt, type DocIssue } from "@/extensions/writing-aids";
 import { manglishKey } from "@/extensions/manglish";
-import { addMyWord, ignoreWord } from "@/lib/spell";
-import { applyFix } from "@/lib/spell-history";
+import { MY_WORD_EVENT, addMyWord } from "@/lib/spell";
+import { applyFix, undoAct, type SpellAct } from "@/lib/spell-history";
 import { similarWords } from "@/lib/manglish-words";
 import { useT } from "@/i18n/react";
 import { domId, ownAttr } from "./aria-owner";
@@ -16,7 +16,7 @@ const keyOf = (i: DocIssue) => `${i.pos}:${i.end}:${i.text}`;
 
 /**
  * The marked word the cursor is in (tapped, clicked, selected or just edited), while no Manglish
- * word is being composed. Esc (or "Ignore") closes it for that word; typing on simply goes on.
+ * word is being composed. Esc closes it for that word; typing on simply goes on.
  */
 function useSpellAt(editor: Editor) {
   const [issue, setIssue] = useState<DocIssue | null>(null);
@@ -55,17 +55,71 @@ function useActions(editor: Editor, issue: DocIssue | null, close: () => void) {
     applyFix(editor, issue.pos, issue.end, text);
     editor.commands.focus();
   };
-  const ignore = () => {
+  /** "Add to my words" for a word; for a broken letter or a spacing mark, just close (Esc does the same). */
+  const add = () => {
     if (!issue) return;
     close();
-    if (issue.kind !== "punct") ignoreWord(issue.text);
+    if (isWord(issue)) addMyWord(issue.text);
   };
-  const keepWord = () => {
-    if (!issue) return;
-    close();
-    addMyWord(issue.text);
-  };
-  return { fix, ignore, keepWord, canKeep: !!issue && issue.kind !== "unicode" && issue.kind !== "punct" };
+  return { fix, add };
+}
+
+/** A spelling the writer can add to their words (not a broken letter or a spacing mark). */
+const isWord = (i: DocIssue) => i.kind !== "unicode" && i.kind !== "punct";
+
+/** The one action after the fixes: "Add to my words", or "Close" for letters and spacing. */
+function useAddLabel(issue: DocIssue | null) {
+  const t = useT();
+  return issue && isWord(issue) ? { label: t("check.addMine"), hint: t("check.addMineHint") } : { label: t("check.close"), hint: t("check.closeHint") };
+}
+
+/**
+ * "Added to your words" with Undo, for a few seconds after "Add to my words" (any of the places
+ * that offer it: the card, the phone strip, the right-click menu, the Check panel).
+ */
+export function SpellToast() {
+  const t = useT();
+  const [shown, setShown] = useState<{ word: string; act: SpellAct | null; n: number } | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let n = 0;
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ word: string; act: SpellAct | null }>).detail;
+      if (!d) return;
+      const me = ++n;
+      setShown({ ...d, n: me });
+      clearTimeout(timer);
+      timer = setTimeout(() => setShown((s) => (s?.n === me ? null : s)), 5000);
+    };
+    window.addEventListener(MY_WORD_EVENT, on);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(MY_WORD_EVENT, on);
+    };
+  }, []);
+  return (
+    <div aria-live="polite" className="no-print">
+      {shown && (
+        <div role="status" className="pop-in fixed bottom-20 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-full border border-line bg-paper py-1.5 pl-4 pr-1.5 text-[13px] text-ink shadow-[var(--pop-shadow)]" style={{ fontFamily: "var(--font-ui)" }} onPointerDown={keep} onMouseDown={keep}>
+          <span>
+            {t("check.added")} <span lang="ml" style={ML_FONT} data-private>{shown.word}</span>
+          </span>
+          {shown.act && (
+            <button
+              type="button"
+              className="rounded-full px-3 py-1 font-medium text-accent hover:bg-subtle"
+              onClick={() => {
+                if (shown.act) undoAct(shown.act);
+                setShown(null);
+              }}
+            >
+              {t("check.undo")}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -94,7 +148,7 @@ const NAV_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Ho
 
 /**
  * Keyboard for the suggestions, like the Manglish list: focus stays in the text. ↓/↑ move through
- * the rows (spellings, then Ignore and Keep), Enter uses the highlighted row, Esc closes, Alt+↓
+ * the rows (spellings, then Add to my words), Enter uses the highlighted row, Esc closes, Alt+↓
  * always opens the list. Until an arrow has been pressed nothing is highlighted, so Enter still
  * starts a new line. When the card appeared because the writer was moving with the arrow keys,
  * plain ↑/↓ go on moving the cursor (only Alt+↓ opens it), so the card never traps them.
@@ -196,11 +250,12 @@ function SpellAnnounce({ issue }: { issue: DocIssue | null }) {
 export function SpellStrip({ editor, placeholder = false }: { editor: Editor; placeholder?: boolean }) {
   const t = useT();
   const { issue, close } = useSpellAt(editor);
-  const { fix, ignore, keepWord, canKeep } = useActions(editor, issue, close);
+  const { fix, add } = useActions(editor, issue, close);
+  const addLabel = useAddLabel(issue);
   const { fixes, canSuggest, suggest, none } = useSimilar(issue);
   const sg = canSuggest ? 1 : 0;
-  const count = issue ? fixes.length + sg + 1 + (canKeep ? 1 : 0) : 0;
-  const run = (i: number) => (i < fixes.length ? fix(fixes[i]) : i < fixes.length + sg ? suggest() : i === fixes.length + sg ? ignore() : keepWord());
+  const count = issue ? fixes.length + sg + 1 : 0;
+  const run = (i: number) => (i < fixes.length ? fix(fixes[i]) : i < fixes.length + sg ? suggest() : add());
   const { active, optId } = useSpellKeys(editor, issue, count, run, close);
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -222,7 +277,7 @@ export function SpellStrip({ editor, placeholder = false }: { editor: Editor; pl
       <div ref={strip} className="no-print flex h-11 items-stretch gap-1 border-t border-line bg-paper px-1.5 py-1 text-ink" role="listbox" aria-label={t("check.suggestions")} onPointerDown={keep} onMouseDown={keep}>
         <div className="scrollbar-none flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto overscroll-x-contain" role="group">
           {fixes.length === 0 && (
-            // shrinks with an ellipsis on narrow phones, so Suggest, Ignore and Keep always fit
+            // shrinks with an ellipsis on narrow phones, so Suggest and Add to my words always fit
             <span className="min-w-0 shrink self-center truncate px-2.5 text-[13px] text-muted" aria-hidden={!none} role={none ? "status" : undefined}>
               {none ? t("check.noSimilar") : t(`check.kind.${issue.kind}`)}
             </span>
@@ -251,14 +306,9 @@ export function SpellStrip({ editor, placeholder = false }: { editor: Editor; pl
               {t("check.suggest")}
             </button>
           )}
-          <button id={optId(fixes.length + sg)} type="button" role="option" tabIndex={-1} aria-selected={active === fixes.length + sg} onClick={ignore} title={t("check.ignoreHint")} className={`shrink-0 rounded-[8px] px-2.5 text-[13px] text-muted active:bg-subtle${ring(fixes.length + sg)}`}>
-            {t("check.ignore")}
+          <button id={optId(fixes.length + sg)} type="button" role="option" tabIndex={-1} aria-selected={active === fixes.length + sg} onClick={add} title={addLabel.hint} className={`shrink-0 rounded-[8px] px-2.5 text-[13px] text-muted active:bg-subtle${ring(fixes.length + sg)}`}>
+            {addLabel.label}
           </button>
-          {canKeep && (
-            <button id={optId(fixes.length + sg + 1)} type="button" role="option" tabIndex={-1} aria-selected={active === fixes.length + sg + 1} onClick={keepWord} title={t("check.keepHint")} className={`shrink-0 rounded-[8px] px-2.5 text-[13px] text-muted active:bg-subtle${ring(fixes.length + sg + 1)}`}>
-              {t("check.keep")}
-            </button>
-          )}
         </div>
       </div>
     </>
@@ -268,19 +318,20 @@ export function SpellStrip({ editor, placeholder = false }: { editor: Editor; pl
 /**
  * Spelling suggestions under a marked word (desktop, Electron, tablets): shown when the cursor is
  * in the word, the word is selected, or it was just edited (after its new check). Pick a spelling
- * with the mouse or the keyboard (see useSpellKeys), or Ignore / Keep; Esc closes it and typing
+ * with the mouse or the keyboard (see useSpellKeys), or Add to my words; Esc closes it and typing
  * simply goes on.
  */
 export function SpellSuggest({ editor }: { editor: Editor }) {
   const t = useT();
   const { issue, close } = useSpellAt(editor);
-  const { fix, ignore, keepWord, canKeep } = useActions(editor, issue, close);
+  const { fix, add } = useActions(editor, issue, close);
+  const addLabel = useAddLabel(issue);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const { fixes, canSuggest, suggest, none } = useSimilar(issue);
   const sg = canSuggest ? 1 : 0;
-  const count = issue && pos ? fixes.length + sg + 1 + (canKeep ? 1 : 0) : 0;
-  const run = (i: number) => (i < fixes.length ? fix(fixes[i]) : i < fixes.length + sg ? suggest() : i === fixes.length + sg ? ignore() : keepWord());
+  const count = issue && pos ? fixes.length + sg + 1 : 0;
+  const run = (i: number) => (i < fixes.length ? fix(fixes[i]) : i < fixes.length + sg ? suggest() : add());
   const { active, optId } = useSpellKeys(editor, issue, count, run, close);
   const headId = useId();
   const listId = domId("spell-list", useId());
@@ -373,14 +424,9 @@ export function SpellSuggest({ editor }: { editor: Editor }) {
                 {t("check.suggest")}
               </button>
             )}
-            <button id={optId(fixes.length + sg)} type="button" role="option" tabIndex={-1} aria-selected={active === fixes.length + sg} onClick={ignore} title={t("check.ignoreHint")} className={row(fixes.length + sg, "flex-1 rounded-[6px] px-2 py-1 text-left text-muted hover:bg-subtle hover:text-ink")}>
-              {t("check.ignore")}
+            <button id={optId(fixes.length + sg)} type="button" role="option" tabIndex={-1} aria-selected={active === fixes.length + sg} onClick={add} title={addLabel.hint} className={row(fixes.length + sg, "flex-1 rounded-[6px] px-2 py-1 text-left text-muted hover:bg-subtle hover:text-ink")}>
+              {addLabel.label}
             </button>
-            {canKeep && (
-              <button id={optId(fixes.length + sg + 1)} type="button" role="option" tabIndex={-1} aria-selected={active === fixes.length + sg + 1} onClick={keepWord} title={t("check.keepHint")} className={row(fixes.length + sg + 1, "rounded-[6px] px-2 py-1 text-muted hover:bg-subtle hover:text-ink")}>
-                {t("check.keep")}
-              </button>
-            )}
           </div>
         </div>
       </div>

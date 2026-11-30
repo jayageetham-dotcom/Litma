@@ -21,3 +21,6 @@ Report concrete fixes (file, element, what to change), not general taste. Save t
 - Write your hand-over into your own section of that file before you finish, so the next agent can act on it without asking (files, functions, tests, exact failing inputs, screenshot paths).
 - If you disagree with the spec, a decision or another role's work, don't silently do it your way: add a line under **Questions** (`→ designer: …`) and say so in your reply. Build on what others found; don't redo it.
 - When you get findings back (design review, test failures, verifier blocks), fix or answer every one and mark its status in the work file.
+
+## Reviews (owner, 29 Nov 2026)
+- Review the **whole screen** around a change, not only the new part, at 320/375/390 in Malayalam and English, light and dark, in Chromium and iPhone WebKit. Problems already there are findings too (Should fix), so the owner doesn't find them first.

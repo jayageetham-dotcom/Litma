@@ -164,21 +164,21 @@ function GoalsView() {
             </label>
           </div>
           <p className="mb-1.5 mt-4 text-xs text-muted">{t("goals.restDays")}</p>
-          <div className="flex gap-1.5" role="radiogroup" aria-label={t("goals.restDays")}>
+          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={t("goals.restDays")}>
             {[0, 1, 2].map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={(g.restDays ?? 0) === n} onClick={() => saveGoals({ restDays: n })} className={`rounded-full border px-3 py-1 text-[13px] ${(g.restDays ?? 0) === n ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line-strong text-muted hover:text-ink"}`}>
+              <button key={n} type="button" role="radio" aria-checked={(g.restDays ?? 0) === n} onClick={() => saveGoals({ restDays: n })} className={`min-h-11 whitespace-nowrap rounded-full border px-2 text-[13px] ${(g.restDays ?? 0) === n ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line-strong text-muted hover:text-ink"}`}>
                 {t("goals.restN", { count: n })}
               </button>
             ))}
           </div>
           <p className="mt-1.5 text-xs text-muted">{t("goals.restHint")}</p>
           <p className="mb-1.5 mt-4 flex items-center gap-1.5 text-xs text-muted">
-            <Timer size={13} aria-hidden /> {t("goals.timerDefault")}
+            <Timer size={13} aria-hidden /> {t("goals.timerDefault")} · {t("goals.timer.unit")}
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-5 gap-1.5 sm:max-w-sm">
             {TIMER_CHOICES.map((m) => (
-              <button key={m} type="button" onClick={() => saveGoals({ timer: m })} className={`rounded-full border px-3 py-1 text-[13px] ${(g.timer ?? 25) === m ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line-strong text-muted hover:text-ink"}`}>
-                {t("goals.timer.min", { n: m })}
+              <button key={m} type="button" aria-pressed={(g.timer ?? 25) === m} aria-label={t("goals.timer.min", { n: m })} onClick={() => saveGoals({ timer: m })} className={`min-h-11 rounded-full border px-0 text-[13px] ${(g.timer ?? 25) === m ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line-strong text-muted hover:text-ink"}`}>
+                {m}
               </button>
             ))}
           </div>

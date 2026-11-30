@@ -1,8 +1,10 @@
 "use client";
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n/react";
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
+  const t = useT();
   const [dark, setDark] = useState(false);
   useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
   const toggle = () => {
@@ -14,7 +16,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     } catch {}
   };
   return (
-    <button type="button" onClick={toggle} className={`btn btn-ghost !p-2 ${className}`} title={dark ? "Day desk" : "Night desk"} aria-label="Toggle dark mode">
+    <button type="button" onClick={toggle} className={`btn btn-ghost !p-2 ${className}`} title={dark ? t("theme.day") : t("theme.night")} aria-label={t("theme.toggle")}>
       {dark ? <Sun size={17} /> : <Moon size={17} />}
     </button>
   );

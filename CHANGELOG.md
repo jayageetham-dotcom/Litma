@@ -2,6 +2,10 @@
 
 One version number covers the website, the desktop app and the mobile app. Newest first.
 
+## 0.7.36 · 2026-11-30
+
+- Small fixes and improvements.
+
 ## 0.7.35 · 2026-11-28
 
 - Small fixes and improvements.

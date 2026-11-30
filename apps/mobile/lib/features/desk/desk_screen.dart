@@ -22,6 +22,7 @@ import '../../data/models.dart';
 import '../../editor/document.dart';
 import '../../editor/editor_screen.dart';
 import '../../editor/journal_export.dart';
+import '../../editor/suggestion_rows.dart' show mlLabel;
 import '../../features/reader/reader_screen.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/avatar.dart';
@@ -468,6 +469,17 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
     final at = pinned == null ? -1 : (list?.indexWhere((d) => d.id == pinned) ?? -1);
     if (at > 0) list!.insert(0, list.removeAt(at));
     if (docs.hasValue && !docs.isLoading) WidgetsBinding.instance.addPostFrameCallback((_) => _firstLoad = false);
+    Widget search() => TextField(
+          onTapOutside: dismissKeyboard,
+          onChanged: (v) => setState(() => _query = v),
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => dismissKeyboard(),
+          decoration: InputDecoration(
+            hintText: context.t(tab == DeskTab.journals ? 'journals.search' : 'desk.search'),
+            prefixIcon: Icon(LucideIcons.search, size: 18, color: c.muted),
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+          ),
+        );
 
     return Scaffold(
       body: Stack(children: [
@@ -527,35 +539,38 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
                   ),
                 ),
               ),
+              // Journals: Export sits at the end of the search row, like the website (owner, 29 Nov)
               if (tab == DeskTab.journals && (docs.value?.isNotEmpty ?? false))
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: _exportJournals,
-                        style: OutlinedButton.styleFrom(foregroundColor: c.ink, minimumSize: const Size(0, 44)),
-                        icon: const Icon(LucideIcons.download, size: 16),
-                        label: Text(context.t('journals.export')),
-                      ),
-                    ),
+                    child: (docs.value?.length ?? 0) > 3
+                        ? Row(children: [
+                            Expanded(child: search()),
+                            const SizedBox(width: 8),
+                            IconButton.outlined(
+                              tooltip: context.t('journals.export'),
+                              onPressed: _exportJournals,
+                              style: IconButton.styleFrom(fixedSize: const Size(48, 48), side: BorderSide(color: c.lineStrong), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(LitmaRadius.md))),
+                              icon: Icon(LucideIcons.download, size: 18, color: c.ink),
+                            ),
+                          ])
+                        : Align(
+                            alignment: Alignment.centerLeft,
+                            child: OutlinedButton.icon(
+                              onPressed: _exportJournals,
+                              style: OutlinedButton.styleFrom(foregroundColor: c.ink, minimumSize: const Size(0, 44)),
+                              icon: const Icon(LucideIcons.download, size: 16),
+                              label: Text(context.t('journals.export')),
+                            ),
+                          ),
                   ),
                 ),
-              if ((tab == DeskTab.works || tab == DeskTab.journals) && (docs.value?.length ?? 0) > 3)
+              if (tab == DeskTab.works && (docs.value?.length ?? 0) > 3)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                    child: TextField(onTapOutside: dismissKeyboard, 
-                      onChanged: (v) => setState(() => _query = v),
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => dismissKeyboard(),
-                      decoration: InputDecoration(
-                        hintText: context.t(tab == DeskTab.journals ? 'journals.search' : 'desk.search'),
-                        prefixIcon: Icon(LucideIcons.search, size: 18, color: c.muted),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                    ),
+                    child: search(),
                   ),
                 ),
               if (tab == DeskTab.trash && (list?.isNotEmpty ?? false))
@@ -614,7 +629,6 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
             ],
           ),
         ),
-        const Positioned(left: 16, right: 16, bottom: 90, child: SafeArea(child: Center(child: OfflinePill()))),
       ]),
       // journals: no button while there are none (the empty state has its own)
       floatingActionButton: tab != DeskTab.trash && !(tab == DeskTab.journals && (docs.value?.isEmpty ?? true))
@@ -663,10 +677,9 @@ class _Header extends ConsumerWidget {
     final trash = tab == DeskTab.trash;
     final books = tab == DeskTab.books;
     final journals = tab == DeskTab.journals;
-    // phones: the Journals heading is 24 px and its line 14 px (owner, 28 Nov: the big title was too big)
-    final phone = MediaQuery.sizeOf(context).width < 768;
+    // every desk tab has the same heading style (owner, 30 Nov)
     final text = Theme.of(context).textTheme;
-    final titleStyle = journals && phone ? TextStyle(fontFamily: LitmaFonts.display, fontFamilyFallback: LitmaFonts.displayFallback, fontSize: 24, fontWeight: FontWeight.w600, height: 1.25, color: c.ink) : text.displaySmall;
+    final titleStyle = text.displaySmall;
     final description = context.t(switch (tab) {
       DeskTab.trash => 'trash.description',
       DeskTab.books => 'books.description',
@@ -679,8 +692,8 @@ class _Header extends ConsumerWidget {
         SwapFade(
           child: Semantics(key: ValueKey(tab), header: true, child: Text(_tabTitle(context, tab), style: titleStyle)),
         ),
-        SizedBox(height: journals && phone ? 4 : 6),
-        Text(description, style: text.bodyMedium?.copyWith(color: c.muted, fontSize: journals && phone ? 14 : null)),
+        const SizedBox(height: 6),
+        Text(description, style: text.bodyMedium?.copyWith(color: c.muted)),
         if (journals && docs != null && docs!.isNotEmpty) ...[
           const SizedBox(height: 14),
           _Stat(icon: LucideIcons.calendar, text: context.t('desk.stats', {'works': context.t('journals.count', {'count': docs!.length}), 'words': context.t('common.words', {'count': words})})),
@@ -693,6 +706,8 @@ class _Header extends ConsumerWidget {
             if (today != null && today.streak > 1) _Stat(icon: LucideIcons.flame, text: context.t('desk.streak', {'n': today.streak}), tint: c.tintTangerine),
           ]),
         ],
+        // offline and syncing: a small pill in the page's flow, never over the cards (audit P05)
+        const Align(alignment: Alignment.centerLeft, child: OfflinePill(inline: true)),
       ]),
     );
   }
@@ -719,123 +734,92 @@ class _Stat extends StatelessWidget {
   }
 }
 
-/// Works · Books · Journals · Trash. Each segment is as wide as its label; when they don't fit (in
-/// Malayalam on every phone) the row scrolls sideways and the chosen tab is always fully in view.
-/// When they fit, they share the whole width.
-class _Tabs extends StatefulWidget {
+/// Works · Books · Journals as text, and Trash as a 44 px bin icon (owner, 29 Nov): the row never
+/// scrolls and no label is cut. The text tabs share the width by the length of their labels; a label
+/// that still doesn't fit shrinks a little instead of being cut.
+class _Tabs extends StatelessWidget {
   const _Tabs({required this.tab, required this.onChanged});
   final DeskTab tab;
   final ValueChanged<DeskTab> onChanged;
 
-  @override
-  State<_Tabs> createState() => _TabsState();
-}
-
-class _TabsState extends State<_Tabs> {
-  final _scroll = ScrollController();
-  List<double> _widths = const [];
-
-  static const _pad = 10.0;
-
-  @override
-  void didUpdateWidget(_Tabs old) {
-    super.didUpdateWidget(old);
-    if (old.tab != widget.tab) WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(animate: true));
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(animate: false));
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  /// Scroll just enough to show the chosen segment whole.
-  void _reveal({required bool animate}) {
-    if (!mounted || !_scroll.hasClients || _widths.length != DeskTab.values.length) return;
-    final i = widget.tab.index;
-    final left = 2 + _widths.take(i).fold<double>(0, (a, w) => a + w);
-    final right = left + _widths[i] + 2;
-    final p = _scroll.position;
-    var to = p.pixels;
-    if (left - 2 < to) to = left - 2;
-    if (right > to + p.viewportDimension) to = right - p.viewportDimension;
-    to = to.clamp(0.0, p.maxScrollExtent);
-    if ((to - p.pixels).abs() < 0.5) return;
-    if (animate) {
-      _scroll.animateTo(to, duration: Motion.of(context, Motion.medium), curve: Motion.emphasized);
-    } else {
-      _scroll.jumpTo(to);
-    }
-  }
+  static const _text = [DeskTab.works, DeskTab.books, DeskTab.journals];
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final labels = [for (final t in DeskTab.values) context.t('desk.tabs.${t.name}')];
-    final size = MediaQuery.sizeOf(context).width < 360 ? 13.0 : 14.0;
-    TextStyle style(bool on) => TextStyle(fontFamily: LitmaFonts.ui, fontFamilyFallback: LitmaFonts.uiFallback, fontSize: size, fontWeight: FontWeight.w600, color: on ? c.ink : c.muted);
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    TextStyle style(bool on) => TextStyle(fontFamily: LitmaFonts.ui, fontFamilyFallback: LitmaFonts.uiFallback, fontSize: narrow ? 13 : 14, fontWeight: FontWeight.w600, color: on ? c.ink : c.muted);
     final scaler = MediaQuery.textScalerOf(context);
-    double measure(String label) {
+    int weight(String label) {
       final p = TextPainter(text: TextSpan(text: label, style: style(true)), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
       final w = p.width;
       p.dispose();
-      return w.ceilToDouble() + 2 * _pad + 4;
+      return (w + 10).round();
     }
 
-    final natural = [for (final l in labels) measure(l)];
-    return LayoutBuilder(builder: (context, box) {
-      final room = box.maxWidth - 4;
-      final total = natural.fold<double>(0, (a, w) => a + w);
-      final extra = total < room ? (room - total) / natural.length : 0.0;
-      _widths = [for (final w in natural) w + extra];
-      return Container(
-        height: 48,
-        decoration: BoxDecoration(color: c.subtle, borderRadius: BorderRadius.circular(12)),
-        child: SingleChildScrollView(
-          controller: _scroll,
-          scrollDirection: Axis.horizontal,
-          physics: total < room ? const NeverScrollableScrollPhysics() : const BouncingScrollPhysics(),
-          padding: const EdgeInsets.all(2),
-          child: Row(children: [
-            for (final t in DeskTab.values)
-              Semantics(
-                selected: t == widget.tab,
-                button: true,
-                inMutuallyExclusiveGroup: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => t == widget.tab ? null : widget.onChanged(t),
-                  child: SizedBox(
-                    width: _widths[t.index],
-                    height: 44,
-                    child: AnimatedContainer(
-                      duration: Motion.of(context, Motion.fast),
-                      margin: const EdgeInsets.all(2),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: t == widget.tab ? (context.isDark ? Color.lerp(c.subtle, c.ink, 0.12) : c.surface) : c.subtle.withValues(alpha: 0),
-                        borderRadius: BorderRadius.circular(9),
-                        boxShadow: t == widget.tab ? const [BoxShadow(color: Color(0x14111113), blurRadius: 6, offset: Offset(0, 1))] : const [],
-                      ),
-                      child: AnimatedDefaultTextStyle(
-                        duration: Motion.of(context, Motion.fast),
-                        style: style(t == widget.tab),
-                        child: Text(labels[t.index], maxLines: 1, softWrap: false),
-                      ),
-                    ),
-                  ),
-                ),
+    final ml = I18n.of(context).locale == 'ml';
+    Widget segment(DeskTab t, Widget child, {String? label}) {
+      final on = t == tab;
+      return Semantics(
+        selected: on,
+        button: true,
+        inMutuallyExclusiveGroup: true,
+        // the bin's name, read in Malayalam when the app is in Malayalam
+        label: label != null && !ml ? label : null,
+        attributedLabel: label != null && ml ? mlLabel(label) : null,
+        excludeSemantics: label != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: on ? null : () => onChanged(t),
+          child: SizedBox(
+            height: 44,
+            child: AnimatedContainer(
+              duration: Motion.of(context, Motion.fast),
+              margin: const EdgeInsets.all(2),
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? (context.isDark ? Color.lerp(c.subtle, c.ink, 0.12) : c.surface) : c.subtle.withValues(alpha: 0),
+                borderRadius: BorderRadius.circular(9),
+                boxShadow: on ? const [BoxShadow(color: Color(0x14111113), blurRadius: 6, offset: Offset(0, 1))] : const [],
               ),
-          ]),
+              child: child,
+            ),
+          ),
         ),
       );
-    });
+    }
+
+    final trash = context.t('desk.tabs.trash');
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: c.subtle, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        for (final t in _text)
+          Expanded(
+            flex: weight(context.t('desk.tabs.${t.name}')),
+            child: segment(
+              t,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AnimatedDefaultTextStyle(
+                  duration: Motion.of(context, Motion.fast),
+                  style: style(t == tab),
+                  child: Text(context.t('desk.tabs.${t.name}'), maxLines: 1, softWrap: false),
+                ),
+              ),
+            ),
+          ),
+        Tooltip(
+          message: trash,
+          child: SizedBox(
+            width: 44,
+            child: segment(DeskTab.trash, Icon(LucideIcons.trash2, size: 19, color: tab == DeskTab.trash ? c.ink : c.muted), label: trash),
+          ),
+        ),
+      ]),
+    );
   }
 }
 

@@ -87,17 +87,20 @@ export function GoalPanel({ docId, words, settings, onChange }: { docId: string;
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("goals.timer.length")}>
+            {/* one row of five: the unit once above, each chip just its number */}
+            <p className="mb-1.5 text-xs text-muted">{t("goals.timer.unit")}</p>
+            <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label={t("goals.timer.length")}>
               {TIMER_CHOICES.map((m) => (
                 <button
                   key={m}
                   type="button"
                   role="radio"
                   aria-checked={minutes === m}
+                  aria-label={t("goals.timer.min", { n: m })}
                   onClick={() => setMinutes(m)}
-                  className={`rounded-full border px-3 py-1 text-[13px] ${minutes === m ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line-strong text-muted hover:text-ink"}`}
+                  className={`min-h-11 rounded-full border px-0 text-[13px] ${minutes === m ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line-strong text-muted hover:text-ink"}`}
                 >
-                  {t("goals.timer.min", { n: m })}
+                  {m}
                 </button>
               ))}
             </div>

@@ -1,6 +1,6 @@
 {
   "name": "@litma/web",
-  "version": "0.7.35",
+  "version": "0.7.36",
   "private": true,
   "description": "Litma web app (Next.js static export)",
   "scripts": {

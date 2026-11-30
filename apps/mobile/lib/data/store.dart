@@ -536,6 +536,25 @@ class Store {
     return shareId;
   }
 
+  /// The plain text of the writer's works (not trashed) as this phone already keeps them (the
+  /// offline copy, refreshed by every desk listing). No request is made. The spelling check learns
+  /// the writer's own words from it, like the web's `store.writerTexts`.
+  Future<List<({String id, String text})>> writerTexts() async {
+    try {
+      final kept = await offline.all('documents');
+      return [
+        for (final k in kept)
+          if (k['archived'] != true && k['title'] != null)
+            (id: k['id'] as String, text: (k['plain_text'] as String?) ?? (k['content'] is Map ? plainTextOf((k['content'] as Map).cast<String, dynamic>()) : '')),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// The signed-in writer's id, or null (signed out).
+  String? get userId => offline.uid();
+
   // ── profile ──
 
   Future<Profile?> getProfile(String userId, {String? email}) async {

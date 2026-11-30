@@ -71,7 +71,7 @@ export function CheckPanel({ editor, kind, docId, title, onOpenInbox }: { editor
           <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" disabled={!prefs.on} checked={prefs.unknown} onChange={(e) => setSpellPrefs({ unknown: e.target.checked })} />
           <span>
             {t("check.unknown")}
-            <span className="block text-xs text-muted">{t("check.unknownHint")}</span>
+            <span className="block text-xs text-muted">{t(prefs.unknown ? "check.quietHint" : "check.quietOff")}</span>
           </span>
         </label>
 
@@ -118,7 +118,7 @@ export function CheckPanel({ editor, kind, docId, title, onOpenInbox }: { editor
                         )}
                         {i.kind !== "unicode" && i.kind !== "punct" && (
                           <button type="button" onClick={() => addMyWord(i.text)} className="px-1.5 py-0.5 text-xs text-muted hover:text-ink">
-                            {t("check.keep")}
+                            {t("check.addMine")}
                           </button>
                         )}
                       </div>

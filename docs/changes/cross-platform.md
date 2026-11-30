@@ -7,6 +7,11 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-11-30: Quiet spelling check (branch `spell-quiet`)
+
+- Owner (29 Nov): stop underlining correct and joined words. Web, desktop, phone and MCP `check_spelling` now mark only likely typos: a word nobody knows, not a compound of known parts, one small edit from a common word, with that word first (`packages/shared/src/spell-words.ts` + `spell.ts`; phone `lib/data/spell_words.dart` + `spell.dart`, same answers checked by `test/spell_words_vectors.json`). Words in the writer's other works and Story World count as known. One "Add to my words" (with the account, `profiles.preferences.myWords`) replaces Ignore/Keep everywhere; old ignored words are still read.
+- Unverified: on a real phone (account sync of my words, Undo note, load time of the common words). Needs a desktop Release and a phone store build.
+
 ## 2026-11-30: Manglish nj and Google's added vowels (branch `manglish-nj`)
 
 - nj after a vowel reads ഞ്ഞ (paranju, kanji, manjal), word-initial nj stays ഞ (njaan), web + phone + MCP fallback (shared `manglish.ts`, Dart port). Online lists: when Google's first adds a long vowel the writer didn't type and isn't a known word, the writer's reading and its close variants lead (`mergeOnline`, web ManglishPopup, phone `Transliterator.candidates`); known words keep Google first. Gap between n and j while typing: the journal font Gayathri's Latin "j", not the engine (details in `web.md`). Help `02-typing.md` tip mentions nj.

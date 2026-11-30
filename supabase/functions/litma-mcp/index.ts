@@ -17,6 +17,7 @@ import { FORM_NAMES, KINDS, defaultTitle, isDefaultTitle, isUntitledJournal, jou
 import { createDictionary, mlShardName } from "../_shared/dict.ts";
 import { RHYME_KINDS, createRhymes, rhymeKey, type RhymeKind } from "../_shared/rhyme.ts";
 import { createSpeller, type EngineVerdict, type SpellEngine } from "../_shared/spell.ts";
+import { createCommonWords, type CommonWords } from "../_shared/spell-words.ts";
 import { localDay, streak as streakOf, summarise, wordsThisWeek, type GoalPrefs } from "../_shared/goals.ts";
 import { metrePattern } from "../_shared/manglish.ts";
 import { checkStanza, ganaNames, patternOf, stanzas as splitStanzas } from "../_shared/metre.ts";
@@ -47,6 +48,18 @@ const siteFile = (path: string, as: "json" | "text") =>
     .catch(() => null);
 const rhymes = createRhymes((path) => siteFile(`${path}.json`, "json"));
 const speller = createSpeller((path) => siteFile(`${path}.txt`, "text") as Promise<string | null>, () => dict.index(), mlShardName);
+
+/** The common words (the top of the website's manglish-words.txt): what a likely typo is measured against. */
+let commonWords: Promise<CommonWords | null> | null = null;
+const loadCommon = () => {
+  commonWords ??= (siteFile("manglish-words.txt", "text") as Promise<string | null>)
+    .then((t) => (t ? createCommonWords(t.split("\n")) : null))
+    .then((c) => {
+      if (!c) commonWords = null; // try again on the next call
+      return c;
+    });
+  return commonWords;
+};
 
 /** The mlmorph engine (litma-spell), called with the service key; null when it isn't deployed or fails. */
 const spellEngine: SpellEngine = async (words) => {
@@ -619,12 +632,16 @@ const TOOLS: Tool[] = [
     name: "check_spelling",
     title: "Check Malayalam spelling",
     description:
-      "Check Malayalam spelling with Litma's engine (a Malayalam morphology, so inflected and joined words are understood): letters typed in an old or broken way (ന്‍ for ൻ, a colon for ഃ), common misspellings, likely typos (kind 'suspect', with the spellings the engine knows), and spacing around punctuation ('punct'), each with fixes. Optionally list words the dictionary doesn't know: these are questions, not errors (names, dialect and community words are often missing). For grammar, read the text yourself.",
+      "Check Malayalam spelling with Litma's engine (a Malayalam morphology, so inflected and joined words are understood): letters typed in an old or broken way (ന്‍ for ൻ, a colon for ഃ), common misspellings, likely typos (kind 'suspect': an unknown word one letter from a common word, with that word first), and spacing around punctuation ('punct'), each with fixes. Names, dialect words and joined words are not marked, nor the writer's own words. Optionally list other words nobody knows: these are questions, not errors (names, dialect and community words are often missing). For grammar, read the text yourself.",
     inputSchema: { type: "object", properties: { text: S("string", "Malayalam text"), unknown: S("boolean", "Also list words not in the dictionary (default false)") }, required: ["text"] },
     annotations: RO,
-    async run(a) {
+    async run(a, u) {
       const text = String(a.text ?? "").slice(0, 20000);
-      const issues = await speller.check(text, { unknown: !!a.unknown, engine: spellEngine, punctuation: true });
+      // the writer's own words ("Add to my words", kept with the account) are never marked
+      const { data: prof } = await db.from("profiles").select("preferences").eq("id", u).maybeSingle();
+      const own = (prof?.preferences as Json | null)?.myWords;
+      const mine = new Set(Array.isArray(own) ? own.filter((w): w is string => typeof w === "string") : []);
+      const issues = await speller.check(text, { unknown: !!a.unknown, engine: spellEngine, punctuation: true, mine, common: (await loadCommon()) ?? undefined });
       return outJson({ issues: issues.map(({ text: t, kind, fix, from }) => ({ text: t, kind, fix, at: from })) });
     },
   },

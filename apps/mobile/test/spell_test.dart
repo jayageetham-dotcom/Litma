@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litma/data/rhyme.dart';
 import 'package:litma/data/spell.dart';
+import 'package:litma/data/spell_words.dart';
 
 // Same cases as packages/shared/src/spell.ts and rhyme.ts.
 void main() {
@@ -24,6 +25,17 @@ void main() {
   test('endings come off', () {
     expect(stems('മരത്തിൽ'), contains('മരം'));
     expect(stems('വീട്ടിൽ'), contains('വീട്'));
+  });
+  test('a likely typo is one small edit from a common word, with that word as the fix', () {
+    final common = CommonWords(['പറഞ്ഞു', 'ശേഷം', 'കാര്യം', 'മരം']);
+    expect(smallEdit('പറഞു', 'പറഞ്ഞു'), isTrue);
+    expect(typoFixes('പറഞു', const [], common), ['പറഞ്ഞു']);
+    expect(typoFixes('കര്യം', const ['കാര്യം'], common), ['കാര്യം']);
+    expect(typoFixes('മരക്കൊമ്പ്', const [], common), isEmpty);
+  });
+  test('a joined word of known parts is a compound, not a typo', () async {
+    Future<bool> known(String w) async => ['മരം', 'കൊമ്പ്'].contains(w);
+    expect(await isCompound('മരക്കൊമ്പ്', known), isTrue);
   });
   test('rhyme keys', () {
     expect(rhymeKey('കാലം', RhymeKind.second), 'ല');

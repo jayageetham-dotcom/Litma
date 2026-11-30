@@ -179,6 +179,64 @@ try {
   console.warn(`mobile: ranked Manglish examples not refreshed (this Node can't load TypeScript: ${e.message})`);
 }
 
+// Spelling (quiet check): the web's answers from packages/shared/src/spell-words.ts and spell.ts with
+// the small word list test/manglish_rank_words.txt as the common words (top 3000 common, the rest only
+// listed), a small dictionary and a fake engine; test/spell_words_test.dart checks lib/data/spell_words.dart
+// and lib/data/spell.dart give the same
+try {
+  const sw = await import(join(root, "packages/shared/src/spell-words.ts"));
+  const sp = await import(join(root, "packages/shared/src/spell.ts"));
+  const list = readFileSync(join(mobile, "test/manglish_rank_words.txt"), "utf8").split("\n");
+  const top = 3000;
+  const common = sw.createCommonWords(list, top);
+  const words = ["മരക്കൊമ്പ്", "കണ്ണില", "മരമില", "അവനില്ല", "കുട്ടിക്കഥ", "പറഞു", "പറഞ്ഞു", "ശേശം", "സ്നേഹം", "ക്ഷ", "കാര്യം", "കര്യം", "എണ്ന്", "സൈനീക", "മലയാലം", "പുസ്ടകം", "ഹന്ന", "കുഞ്ഞാറ്റ", "ജലജീവി", "വീട്ടുമുറ്റം", "പുഴക്കര", "അവരൂടെ", "മഴക്കാലം", "പോലിസ്", "സർക്കര്‍"];
+  const pairs = [["പറഞു", "പറഞ്ഞു"], ["ശേശം", "ശേഷം"], ["കര്യം", "കാര്യം"], ["അതു", "അത്"], ["വലിയ", "വിലയ"], ["മരം", "മരം"], ["ക", "കകക"], ["സന്തോഷം", "സന്തൊഷം"], ["പക്ഷേ", "പക്ഷെ"], ["എന്ന", "എന്നാൽ"]];
+  const dict = ["മരം", "കൊമ്പ്", "കണ്ണ്", "ഇല", "കഥ", "കുട്ടി", "ജലം", "ജീവി", "വീട്", "മുറ്റം", "പുഴ", "കര", "മഴ", "കാലം", "പുസ്തകം", "കാര്യം", "ശേഷം", "സ്നേഹം", "പറയുക", "അവൻ", "ഇല്ല"];
+  const engine = { "പോലിസ്": { k: "suspect", fix: ["പോലീസ്", "പോലിസ"] }, "കുഞ്ഞാറ്റ": { k: "ok" }, "മലയാലം": { k: "suspect", fix: ["മലയാളം"] } };
+  const speller = sp.createSpeller(async (path) => (path === "words/all" ? dict.join("\n") : null), async () => ({ mlSplit: [] }), () => "all");
+  const texts = [
+    "അവൻ പറഞു, ശേശം മരക്കൊമ്പ് കണ്ടു.",
+    "കുഞ്ഞാറ്റ ഹന്ന പോലിസ് മലയാലം പുസ്ടകം കര്യം",
+    "മഴക്കാലം പുഴക്കര വീട്ടുമുറ്റം കുട്ടിക്കഥ ജലജീവി",
+    "എണ്ന് സൈനീക അവരൂടെ ഉൽഘാടനം ദു:ഖം അവന്‍",
+    "സർക്കര്‍ വന്നു; ഞാൻ പറഞു",
+  ];
+  const mine = ["ഹന്ന"];
+  const engineFn = async (ws) => new Map(ws.filter((w) => engine[w]).map((w) => [w, engine[w]]));
+  const issues = async (t, o) => (await speller.check(t, o)).map((i) => [i.from, i.to, i.text, i.kind, i.fix]);
+  const known = (w) => common.isCommon(w) || dict.includes(w);
+  const out = {
+    top,
+    dict,
+    engine,
+    mine,
+    akshara: Object.fromEntries(words.map((w) => [w, sw.aksharaCount(w)])),
+    small: pairs.map(([a, b]) => [a, b, sw.smallEdit(a, b)]),
+    splits: Object.fromEntries(words.map((w) => [w, sw.compoundSplits(w)])),
+    compound: Object.fromEntries(await Promise.all(words.map(async (w) => [w, await sw.isCompound(w, known)]))),
+    near: Object.fromEntries(words.map((w) => [w, common.near(w, 8)])),
+    rank: Object.fromEntries(words.map((w) => [w, [common.rank(w), common.isCommon(w)]])),
+    typo: Object.fromEntries(words.map((w) => [w, sp.typoFixes(w, engine[w]?.fix ?? [], common)])),
+    learn: (() => {
+      const t = ["മഴ പെയ്തു. കുഞ്ഞാറ്റ ഓടി.", "കുഞ്ഞാറ്റ വീണ്ടും വന്നു, തെക്കുംകൂർ തെക്കുംകൂർ തെക്കുംകൂർ", "ക ക ക ഒരു വാക്ക്"];
+      return { texts: t, words: [...sw.learnWords(t)].sort() };
+    })(),
+    merge: { lists: [["ഹന്ന", "കുഞ്ഞാറ്റ"], ["കുഞ്ഞാറ്റ", " തെക്കുംകൂർ ", "", "ഹന്ന\u200d"]], out: sw.mergeMyWords(["ഹന്ന", "കുഞ്ഞാറ്റ"], ["കുഞ്ഞാറ്റ", " തെക്കുംകൂർ ", "", "ഹന്ന\u200d"]) },
+    check: await Promise.all(
+      texts.map(async (t) => ({
+        text: t,
+        plain: await issues(t, { common }),
+        engine: await issues(t, { common, engine: engineFn, mine: new Set(mine) }),
+        unknown: await issues(t, { common, engine: engineFn, unknown: true }),
+        noCommon: await issues(t, {}),
+      }))
+    ),
+  };
+  writeFileSync(join(mobile, "test/spell_words_vectors.json"), JSON.stringify(out, null, 1) + "\n");
+} catch (e) {
+  console.warn(`mobile: spelling examples not refreshed (this Node can't load TypeScript: ${e.message})`);
+}
+
 // Metre (വൃത്തം): the web's answers for the stanzas in test/metre_inputs.txt (blank lines between
 // stanzas); test/metre_test.dart checks lib/core/metre_check.dart gives the same
 try {

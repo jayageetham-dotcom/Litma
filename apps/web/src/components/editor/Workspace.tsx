@@ -44,7 +44,7 @@ import { TimerChip } from "./TimerChip";
 import { CheckPanel } from "./CheckPanel";
 import { ReadAloudPanel } from "./ReadAloudPanel";
 import { recheckSpelling } from "@/extensions/writing-aids";
-import { SPELL_EVENT, blockChecker, setStoryWords, setWorkIgnored, spellPrefs } from "@/lib/spell";
+import { SPELL_EVENT, blockChecker, learnFromWorks, loadMyWords, setStoryWords, setWorkIgnored, spellPrefs } from "@/lib/spell";
 import { setStoryNames } from "@/lib/manglish-words";
 import { ownWordsFrom } from "@litma/shared/manglish-rank";
 import { timerWords } from "@/lib/timer";
@@ -57,7 +57,7 @@ import { ReplaceStep } from "@tiptap/pm/transform";
 import { Sheet } from "@/components/ui/Sheet";
 import { useKeyboardInset, useScreen } from "@/lib/useLayout";
 import { ManglishPopup } from "./ManglishPopup";
-import { SpellSuggest } from "./SpellSuggest";
+import { SpellSuggest, SpellToast } from "./SpellSuggest";
 import { toMalayalam } from "@/components/ScriptField";
 import { AIPanel, HistoryPanel, InboxPanel, KeysPanel, OutlinePanel, PagePanel } from "./Panels";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -244,10 +244,13 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
     },
     [initial.id]
   );
-  // "Ignore" on a spelling is kept with this work, so a refresh or another device keeps it
+  // words accepted with "Ignore" before Nov 2026 stay accepted; the writer's own words load with
+  // the account, and the words they use in their other works count as known
   useEffect(() => {
-    setWorkIgnored(settingsRef.current.spellIgnored ?? [], (words) => updateSettingsRef.current({ spellIgnored: words }));
-    return () => setWorkIgnored([], null);
+    setWorkIgnored(settingsRef.current.spellIgnored ?? []);
+    void loadMyWords();
+    void learnFromWorks(initial.id);
+    return () => setWorkIgnored([]);
   }, [initial.id]);
   /** A new work stays "pristine" until it has its own title or any text (shared `keepOnClose`); pristine works are discarded on close. */
   const pristine = useRef(!!initial.settings.pristine);
@@ -1140,6 +1143,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
             {/* phones show the suggestions on the keyboard strip instead (below) */}
             {editor && !keyboardStrip && <ManglishPopup editor={editor} />}
             {editor && !keyboardStrip && <SpellSuggest editor={editor} />}
+            {editor && <SpellToast />}
             {editor && !phone && (
               <EditorContextMenu
                 editor={editor}

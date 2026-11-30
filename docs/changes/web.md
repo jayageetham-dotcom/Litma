@@ -4,6 +4,9 @@ The website, and the shared code the desktop app bundles. Cross-app summary and 
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
 
+## 2026-11-30: Quiet spelling check (branch `spell-quiet`)
+- Owner (29 Nov): correct words and joined words were underlined. Now a word is marked only when it is one small slip from a common word and not a compound of known parts (`packages/shared/src/spell-words.ts`, `spell.ts` `typoFixes`); words in the writer's other works (`store.writerTexts`, offline copy) and Story World count as known; one "Add to my words" (kept with the account, `preferences.myWords`) with an Undo toast (`SpellSuggest.tsx` `SpellToast`) replaces Ignore/Keep. MCP `check_spelling` uses the same rule. Measured by `scripts/spell-lab/quiet-check.ts` (0 of 348 prose words, 0 of 2000 compounds marked; 93% of one-edit typos caught). Help `03-editor.md` updated. Needs a desktop Release.
+
 ## 29 Nov 2026: desk tabs, search and sort on phones
 - `apps/web/src/app/desk/page.tsx`: since the Journals tab, the four tabs fill a phone's row, so the sort menu fell onto a line of its own, alone on the right (owner's screenshot, 0.7.35). Phones now give the tabs their own row and put search and sort (or search and Export in Journals) side by side under it; 640 px and up unchanged. Checked by Playwright at 360, 390, 800 and 1280 px. A sweep of 13 other pages at 360 and 390 px found nothing running off screen.
 

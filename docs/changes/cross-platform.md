@@ -7,6 +7,11 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-11-30: Quiet spelling check (branch `spell-quiet`)
+
+- Owner (29 Nov): stop underlining correct and joined words. Web, desktop, phone and MCP `check_spelling` now mark only likely typos: a word nobody knows, not a compound of known parts, one small edit from a common word, with that word first (`packages/shared/src/spell-words.ts` + `spell.ts`; phone `lib/data/spell_words.dart` + `spell.dart`, same answers checked by `test/spell_words_vectors.json`). Words in the writer's other works and Story World count as known. One "Add to my words" (with the account, `profiles.preferences.myWords`) replaces Ignore/Keep everywhere; old ignored words are still read.
+- Unverified: on a real phone (account sync of my words, Undo note, load time of the common words). Needs a desktop Release and a phone store build.
+
 ## 2026-11-29: Journal arrows, phone desk toolbar, iOS signing
 
 - Journal title bar (owner: "why two back buttons?"): ← back to desk stays alone at the left; ‹ › are a pair right after the title (web `Workspace.tsx`, phone `editor_screen.dart`), labels "Earlier journal" / "Later journal" (ml next പിന്നീടുള്ള ജേണൽ), help updated. Website desk on phones: tabs in one segmented track, search shares a row with the sort or Export, a closed tooltip no longer widens the page (owner's screenshot). Branch `journal-arrows`, verifier MERGE.

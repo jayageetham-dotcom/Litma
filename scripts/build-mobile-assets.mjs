@@ -111,7 +111,7 @@ try {
 }
 
 // Manglish: what the web's engine gives for a set of words (test/editor_test.dart checks the Dart port)
-const words = ["ente","kadha","nammude","naadu","avan","maram","kavitha","malayaalam","chErththu","kaarththika","thiruvananthapuram","kozhikkOD","pazham","njaan","ninakku","sneham","amma","umma","ammachchi","ikka","chETTan","pakshe","ksheeram","x","rr","mazha","vellam","kaaRRu","naaTTil","aaNu","ezhuthth","thiraKKadha","sundaram","prEmam","kRshNan","R^shi","rhshi","ka~","ka_ha","eeNam","ouShadham","aiSwaryam","oaNam","OrmmayilE","Mh","manushyan","kaLLam","paLLi","Dhaanyam","bhaaratham","dharmmam","jnaanam","Th","thh","nchu","mpi","nkal","ngal","mutt","athraym","aval.","hello123","veedu","kadal","padam","undu","randu","manassu","daivam","vidya","aadyam","vedana","ve_dana","uddeshyam","chandran","kandu","idam","kooduthal","naad~","parayaam","aanu","avalude","peyyunnu","oru","Devi","nadi","sadya"];
+const words = ["ente","kadha","nammude","naadu","avan","maram","kavitha","malayaalam","chErththu","kaarththika","thiruvananthapuram","kozhikkOD","pazham","njaan","ninakku","sneham","amma","umma","ammachchi","ikka","chETTan","pakshe","ksheeram","x","rr","mazha","vellam","kaaRRu","naaTTil","aaNu","ezhuthth","thiraKKadha","sundaram","prEmam","kRshNan","R^shi","rhshi","ka~","ka_ha","eeNam","ouShadham","aiSwaryam","oaNam","OrmmayilE","Mh","manushyan","kaLLam","paLLi","Dhaanyam","bhaaratham","dharmmam","jnaanam","Th","thh","nchu","mpi","nkal","ngal","mutt","athraym","aval.","hello123","veedu","kadal","padam","undu","randu","manassu","daivam","vidya","aadyam","vedana","ve_dana","uddeshyam","chandran","kandu","idam","kooduthal","naad~","parayaam","aanu","avalude","peyyunnu","oru","Devi","nadi","sadya","palanaalalanja","paranjathu","paranju","manjal","kanji","njaan","njan","kunnju","karanjju","anj~jali","anjali","ajnjaatha","kanj","manju"];
 try {
   const m = await import(join(root, "packages/shared/src/manglish.ts"));
   const out = Object.fromEntries(words.map((w) => [w, m.manglishWord(w)]));
@@ -149,6 +149,31 @@ try {
   const names = ["ഹന്ന ജോസഫ്", "കുഞ്ഞാറ്റ", "തെക്കുംകൂർ"];
   ranker.setOwnWords(r.ownWordsFrom(names));
   out.__own__ = { names, words: r.ownWordsFrom(names), suggest: Object.fromEntries(["kunjaatta", "hanna", "josaf", "thekkumkoor", "enthaanu"].map((w) => [w, ranker.suggest(w, 8)])), similar: ranker.similar("ഹന", 6) };
+  // online lists: Google's spellings merged with Litma's (mergeOnline), with a fixed set of known words
+  const known = ["പറഞ്ഞത്", "കാഴ്ചയിൽ", "ചായ", "മഞ്ഞൾ", "കഞ്ഞി", "കാലം", "അറിഞ്ഞു"];
+  const merge = [
+    ["palanaalalanja", ["പലനാലാളഞ്ഞ", "പാലനാലാളഞ്ഞ", "പലനാലാലഞ്ഞ"]],
+    ["paranjathu", ["പറഞ്ഞത്", "പറഞ്ഞതു"]],
+    ["paranju", ["പറഞ്ഞു", "പരഞ്ഞു"]],
+    ["manjal", ["മഞ്ഞൾ", "മഞ്ഞൽ"]],
+    ["kanji", ["കഞ്ഞി", "കാഞ്ഞി"]],
+    ["njaan", ["ഞാൻ", "ഞാന്"]],
+    ["kazhchayil", ["കാഴ്ചയിൽ", "കഴ്ചയിൽ"]],
+    ["chaya", ["ചായ", "ചയ"]],
+    ["kaLam", ["കാലം", "കലം"]],
+    ["arinju", ["അറിഞ്ഞു"]],
+    ["kalamaanu", ["കാലമാണ്", "കലമാണ്"]],
+    ["vazhiyil", ["വാഴിയിൽ", "വഴിയിൽ"]],
+  ];
+  out.__merge__ = {
+    known,
+    cases: Object.fromEntries(
+      merge.map(([w, g]) => {
+        const offline = ranker.suggest(w, 8);
+        return [w, { google: g, offline, typedLengths: r.withTypedLengths(w, g[0]), merged: r.mergeOnline(w, g, offline, (x) => known.includes(x)), noList: r.mergeOnline(w, g, offline) }];
+      })
+    ),
+  };
   writeFileSync(join(mobile, "test/manglish_rank_vectors.json"), JSON.stringify(out) + "\n");
 } catch (e) {
   console.warn(`mobile: ranked Manglish examples not refreshed (this Node can't load TypeScript: ${e.message})`);

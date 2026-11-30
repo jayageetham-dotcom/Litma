@@ -97,7 +97,7 @@ String outline(String skel) => skel.replaceAll(RegExp('[aeiouy]'), '').replaceAl
 
 const List<(String, List<String>)> _lat = [
   ('chh', ['c']), ('ksh', ['ks']), ('nch', ['nc']), ('nth', ['nt']),
-  ('ng', ['ng', 'n']), ('nk', ['nk']), ('nj', ['J', 'nc']), ('ny', ['J', 'ny']), ('cch', ['c']),
+  ('ng', ['ng', 'n']), ('nk', ['nk']), ('nj', ['J', 'nc', 'Jj']), ('ny', ['J', 'ny']), ('cch', ['c']),
   ('th', ['t']), ('dh', ['t']), ('kh', ['k']), ('gh', ['g']), ('ch', ['c']), ('jh', ['j']),
   ('sh', ['s']), ('zh', ['z']), ('ph', ['p']), ('bh', ['b']),
   ('aa', ['a']), ('ee', ['i', 'e']), ('ii', ['i']), ('oo', ['u', 'o']), ('uu', ['u']),
@@ -425,4 +425,93 @@ class ManglishRanker {
     }
     return out.take(max).toList();
   }
+}
+
+// ---------------------------------------------------------------- merging Google's list
+
+const Map<String, (String, String)> _longSign = {'ാ': ('a', ''), 'ീ': ('i', 'ി'), 'ൂ': ('u', 'ു')};
+const Map<String, (String, String)> _longInd = {'ആ': ('a', 'അ'), 'ഈ': ('i', 'ഇ'), 'ഊ': ('u', 'ഉ')};
+const Map<String, String> _shortQ = {'ി': 'i', 'ു': 'u', 'ൃ': 'ri', 'െ': 'e', 'ൊ': 'o', 'േ': 'e', 'ോ': 'o', 'ൈ': 'ai', 'ൌ': 'au', 'ൗ': 'au'};
+const Map<String, String> _indQ = {'അ': 'a', 'ഇ': 'i', 'ഉ': 'u', 'എ': 'e', 'ഏ': 'e', 'ഒ': 'o', 'ഓ': 'o', 'ഐ': 'ai', 'ഔ': 'au', 'ഋ': 'ri'};
+final RegExp _joiners = RegExp('[‌‍]');
+
+/// Google's spelling with the vowel lengths the writer typed: a long ാ, ീ or ൂ where the writer typed a
+/// single a, i or u becomes short (palanaalalanja: പലനാലാളഞ്ഞ → പലനാലളഞ്ഞ). Null when it already has
+/// the typed lengths or its vowels can't be matched one to one. Same as the web's `withTypedLengths`.
+String? withTypedLengths(String typed, String ml) {
+  final groups = [
+    for (final m in RegExp('[aeiou]+').allMatches(foldCaps(typed).toLowerCase()))
+      (m[0]![0], m[0]!.length > 1 && !_diphthong.hasMatch(m[0]!)),
+  ];
+  final ch = ml.replaceAll(_joiners, '').split('');
+  final vs = <(int, String, bool)>[]; // where each vowel sits (-1 for the inherent a), its quality, long
+  for (var i = 0; i < ch.length; i++) {
+    final c = ch[i];
+    if (_cons.containsKey(c)) {
+      final nx = i + 1 < ch.length ? ch[i + 1] : null;
+      if (nx == _virama) {
+        i++;
+        continue;
+      }
+      if (nx != null && _longSign.containsKey(nx)) {
+        vs.add((i + 1, _longSign[nx]!.$1, true));
+        i++;
+      } else if (nx != null && _shortQ.containsKey(nx)) {
+        vs.add((i + 1, _shortQ[nx]!, false));
+        i++;
+      } else {
+        vs.add((-1, 'a', false));
+      }
+    } else if (_longInd.containsKey(c)) {
+      vs.add((i, _longInd[c]!.$1, true));
+    } else if (_indQ.containsKey(c)) {
+      vs.add((i, _indQ[c]!, false));
+    }
+  }
+  if (groups.length == vs.length + 1 && !groups.last.$2) groups.removeLast();
+  if (groups.length != vs.length) return null;
+  var changed = false;
+  for (var k = 0; k < vs.length; k++) {
+    final t = groups[k], v = vs[k];
+    if (!v.$3 || t.$2 || t.$1 != v.$2 || v.$1 < 0) continue;
+    final c = ch[v.$1];
+    ch[v.$1] = _longSign.containsKey(c) ? _longSign[c]!.$2 : _longInd[c]!.$2;
+    changed = true;
+  }
+  return changed ? ch.join() : null;
+}
+
+/// The online suggestion list: Google's spellings merged with Litma's. Same as the web's `mergeOnline`:
+/// Google leads, except (owner, 29 Nov 2026) when its first spelling adds a long vowel the writer didn't
+/// type and isn't a known word ([known]; null keeps Google's order). Then the writer's own reading comes
+/// first, then Google's spellings with the typed vowel lengths (or a known offline word with them), then
+/// Google's list and the offline ones. Capitals that spell exactly (kaLam) lead as before.
+List<String> mergeOnline(String word, List<String> google, {List<String> offline = const [], bool Function(String)? known}) {
+  final g = google.map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+  final head = <String>[];
+  final exact = exactReading(word);
+  if (exact != null) {
+    head.add(exact);
+  } else if (g.isNotEmpty && known != null && !manglishCommon.containsKey(foldCaps(word))) {
+    final first = g.first;
+    final fixed = withTypedLengths(word, first);
+    if (fixed != null && !known(first.replaceAll(_joiners, ''))) {
+      final own = manglishWord(foldCaps(word));
+      head.add(own);
+      final key = scriptKey(own), lens = scriptLengths(own);
+      for (final s in g) {
+        final t = withTypedLengths(word, s) ?? s.replaceAll(_joiners, '');
+        if (head.length < 3 && !head.contains(t) && scriptKey(t) == key && scriptLengths(t) == lens) head.add(t);
+      }
+      if (head.length == 1) {
+        for (final c in offline) {
+          if (c != own && known(c) && scriptLengths(c) == lens) {
+            head.add(c);
+            break;
+          }
+        }
+      }
+    }
+  }
+  return <String>{...head, ...g, ...offline}.toList();
 }

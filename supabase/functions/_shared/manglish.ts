@@ -13,6 +13,8 @@
  * - d between vowels is ട (naadu → നാട്, nammude → നമ്മുടെ, kadal → കടൽ). Word-initial d and d
  *   after a consonant or before y, r, v stay ദ (daivam, vidya); "_d" forces ദ (u_dayam → ഉദയം).
  * - nd before r is ന്ദ (chandran → ചന്ദ്രൻ).
+ * - nj after a vowel is ഞ്ഞ, as writers type it (paranju → പറഞ്ഞു, manjal → മഞ്ഞൾ; njj and nnj too).
+ *   Word-initial nj and nj after a consonant stay ഞ (njaan → ഞാൻ, jnj → ജ്ഞ); "nj~j" spells ഞ്ജ.
  * - a final u after ട, ണ്ട or സ്സ is the half-u ് (veedu → വീട്, undu → ഉണ്ട്, manassu → മനസ്സ്).
  * - very common words that no letter rule settles have a fixed spelling (COMMON).
  * manglishCandidates() lists the other likely spellings (റ, ള, ണ, long vowels, ദ, ു) for the
@@ -56,6 +58,7 @@ const CONSONANTS: Record<string, string> = {
   nd: "ണ്ട",
   nk: "ങ്ക",
   ng: "ങ്ങ",
+  nnj: "ഞ്ഞ",
   nj: "ഞ",
   mp: "മ്പ",
   tth: "ത്ത",
@@ -217,6 +220,11 @@ export function manglishWord(word: string, opts: Options = {}): string {
       if (natural && ck === "d" && start > 0 && VOWEL_LATIN.test(word[start - 1]) && /^([aeiouAEIOU~]|[^A-Za-z]|$)/.test(word.slice(i))) base = "ട";
       // nd before r is ന്ദ്ര: chandran, indran
       if (natural && ck === "nd" && word[i] === "r") base = "ന്ദ";
+      // nj after a vowel is ഞ്ഞ (paranju, kanji, manjal); a following j adds nothing (karanjju)
+      if (natural && ck === "nj" && start > 0 && VOWEL_LATIN.test(word[start - 1]) && word[i] !== "~") {
+        base = "ഞ്ഞ";
+        if (word[i] === "j") i++;
+      }
       if (word[i] === "~") {
         out += base + VIRAMA;
         i++;
@@ -265,7 +273,8 @@ export function manglish(text: string): string {
 
 /**
  * Likely spellings of a word, best first: the usual reading, then the same word with റ for r,
- * ള for l, ണ for n, long ഏ/ഓ, ദ for d, ു for a half-u, and the strict letter-by-letter reading.
+ * ള for l, ണ for n, long ഏ/ഓ, ദ for d, ഥ for dh, ഞ്ജ or ഞ്ച for nj, ു for a half-u, and the strict
+ * letter-by-letter reading.
  * Offline suggestions; Google's take over when the network answers.
  */
 export function manglishCandidates(word: string, max = 6): string[] {
@@ -285,6 +294,8 @@ export function manglishCandidates(word: string, max = 6): string[] {
     [new RegExp(`(?<![aeiou])o(?![oa])`), "O"],
     [new RegExp(`(?<=${V})d(?=${V}|$)`, "g"), "_d"], // വേദന
     [/dh/g, "thh"], // കഥ
+    [new RegExp(`(?<=${V})nj(?!j)`, "g"), "nj~j"], // അഞ്ജലി
+    [new RegExp(`(?<=${V})nj(?!j)`, "g"), "nch"], // അഞ്ച്
   ];
   for (const [re, to] of swaps) {
     const v = word.replace(re, to);

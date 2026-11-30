@@ -3,27 +3,30 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import type { Transaction } from "@tiptap/pm/state";
 import { transliterate } from "@/lib/functions";
-import { offlineCandidates, OFFLINE_MAX, rememberPick, withPick } from "@/lib/manglish-words";
-import { exactReading } from "@litma/shared/manglish";
+import { knownWord, offlineCandidates, OFFLINE_MAX, rememberPick, withPick } from "@/lib/manglish-words";
+import { mergeOnline } from "@litma/shared/manglish-rank";
 import { manglishKey, topCandidates, pageOf, MAX_CANDIDATES, PAGE_SIZE, type ComposeState, type CommitInfo } from "@/extensions/manglish";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useT } from "@/i18n/react";
 import { SpellStrip } from "./SpellSuggest";
 import { domId, ownAttr } from "./aria-owner";
 
+/** Google's answers per word, as the server sent them (merged again each time: the word list may have loaded since). */
 const cache = new Map<string, string[]>();
 
 async function fetchCandidates(word: string): Promise<string[] | null> {
-  if (cache.has(word)) return withPick(word, cache.get(word)!);
-  const j = await transliterate(word, MAX_CANDIDATES);
-  if (!j.candidates?.length || j.source === "offline") return null;
+  let google = cache.get(word);
+  if (!google) {
+    const j = await transliterate(word, MAX_CANDIDATES);
+    if (!j.candidates?.length || j.source === "offline") return null;
+    google = j.candidates;
+    cache.set(word, google);
+  }
   // capitals (N ണ, L ള, T ട, D ഡ, R റ) mean the writer is spelling exactly: their reading leads,
-  // even though Google ignores case (not a name's capital: Kerala). Then Google's spellings, then
-  // the offline ones it doesn't have. The server does the same; this covers lists cached before it.
-  const e = exactReading(word);
-  const exact = e ? [e] : [];
-  const list = topCandidates([...exact, ...j.candidates, ...offlineCandidates(word, OFFLINE_MAX)]);
-  cache.set(word, list);
+  // even though Google ignores case (not a name's capital: Kerala). Then Google's spellings, unless
+  // its first adds a long vowel the writer didn't type and isn't a known word: then the writer's own
+  // reading and its closest variants lead (mergeOnline). Then the offline ones Google doesn't have.
+  const list = topCandidates(mergeOnline(word, google, offlineCandidates(word, OFFLINE_MAX), knownWord()));
   // the writer's own earlier pick beats Google's order
   return withPick(word, list);
 }

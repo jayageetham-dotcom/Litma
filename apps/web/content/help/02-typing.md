@@ -30,7 +30,9 @@ Manglish means writing Malayalam words in English letters: `mazha` for മഴ, `
 
 If you go back and type a word between other words, it turns into Malayalam when you move the cursor away from it or click somewhere else. You don't have to type a space after it.
 
-> **Tip:** Spell the way it sounds. Double letters make long or doubled sounds: `kaalam` → കാലം, `amma` → അമ്മ. Common spellings work as you'd expect: `nammude` → നമ്മുടെ, `veedu` → വീട്, `aanu` → ആണ്. Capitals mark the harder sounds when you want to be exact: `Ta` → ട, `La` → ള, `Na` → ണ, `Ra` → റ.
+> **Tip:** Spell the way it sounds. Double letters make long or doubled sounds: `kaalam` → കാലം, `amma` → അമ്മ. Common spellings work as you'd expect: `nammude` → നമ്മുടെ, `veedu` → വീട്, `aanu` → ആണ്, `paranju` → പറഞ്ഞു (nj in the middle of a word is ഞ്ഞ, at the start ഞ: `njaan` → ഞാൻ). Capitals mark the harder sounds when you want to be exact: `Ta` → ട, `La` → ള, `Na` → ണ, `Ra` → റ.
+
+> **Your spelling first:** Online, Google's best guess usually comes first. When it adds a long vowel you didn't type to a word Litma doesn't know (`palanaalalanja` → പലനാലാളഞ്ഞ), your own spelling comes first instead, then the closest ones like പലനാലളഞ്ഞ, then Google's.
 
 > **Offline:** Without a connection Litma still turns Manglish into Malayalam and offers the real words that fit what you typed, most used first (`enthaanu` → എന്താണ്, `vellam` → വെള്ളം). A word Litma doesn't know, like a name or a word you made up, keeps its plain spelling first, so you are never pushed to change it. The word list loads the first time you type Manglish and stays on your device.
 

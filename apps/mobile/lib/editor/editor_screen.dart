@@ -236,6 +236,20 @@ class _EditorState extends ConsumerState<_Editor> {
     setupSpellMarks(ref, s);
   }
 
+  /// "Add to my words" from the row above the keyboard: a short note with Undo.
+  Future<void> _addWord(String word) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final added = context.t('check.added');
+    final undo = context.t('check.undo');
+    if (!await addSpellingWord(ref, s, word) || !mounted) return;
+    messenger?.showSnackBar(SnackBar(
+      content: Text.rich(TextSpan(children: [TextSpan(text: '$added '), TextSpan(text: word, locale: const Locale('ml'))])),
+      duration: const Duration(seconds: 5),
+      persist: false,
+      action: SnackBarAction(label: undo, onPressed: () => unawaited(removeSpellingWord(ref, s, word))),
+    ));
+  }
+
   /// The writer chose [choice] for [word]: remembered on this phone and used for the next space.
   void _chose(String word, String choice) {
     ref.read(servicesProvider).transliterator.rememberPick(word, choice);
@@ -401,7 +415,7 @@ class _EditorState extends ConsumerState<_Editor> {
               switchOutCurve: Curves.easeIn,
               transitionBuilder: (child, a) => SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: FadeTransition(opacity: a, child: child)),
               child: writing
-                  ? _KeyboardBar(key: const ValueKey('bar'), session: s, word: _word, candidates: _candidates, onKeepWord: (w) => keepSpellingWord(ref, s, w), onSuggestWord: (w) => ref.read(servicesProvider).transliterator.similar(w), onChoseSpelling: _chose, onLookUp: () => showLookUpSheet(context, s), onAi: () => showAiSheet(context, ref, s), onInbox: () {
+                  ? _KeyboardBar(key: const ValueKey('bar'), session: s, word: _word, candidates: _candidates, onAddWord: _addWord, onSuggestWord: (w) => ref.read(servicesProvider).transliterator.similar(w), onChoseSpelling: _chose, onLookUp: () => showLookUpSheet(context, s), onAi: () => showAiSheet(context, ref, s), onInbox: () {
                       FocusScope.of(context).unfocus();
                       showInboxSheet(context, ref, s);
                     })
@@ -761,8 +775,8 @@ double _barOffset = 0;
 
 /// The keyboard accessory: suggestions for the Manglish word, then the writing tools.
 class _KeyboardBar extends StatefulWidget {
-  const _KeyboardBar({super.key, required this.session, required this.word, required this.candidates, required this.onKeepWord, required this.onSuggestWord, required this.onChoseSpelling, required this.onLookUp, required this.onAi, required this.onInbox});
-  final void Function(String word) onKeepWord;
+  const _KeyboardBar({super.key, required this.session, required this.word, required this.candidates, required this.onAddWord, required this.onSuggestWord, required this.onChoseSpelling, required this.onLookUp, required this.onAi, required this.onInbox});
+  final void Function(String word) onAddWord;
   /// Known words that sound like an unknown word (spelling "Suggest").
   final Future<List<String>> Function(String word) onSuggestWord;
   /// The writer picked a spelling other than the first for a Manglish word.
@@ -854,7 +868,7 @@ class _KeyboardBarState extends State<_KeyboardBar> {
             curve: Motion.emphasized,
             alignment: Alignment.bottomCenter,
             child: spell != null
-                ? _SpellRow(session: s, issue: spell, onKeep: widget.onKeepWord, onSuggest: widget.onSuggestWord)
+                ? _SpellRow(session: s, issue: spell, onAdd: widget.onAddWord, onSuggest: widget.onSuggestWord)
                 : s.mode == InputMode.manglish
                     ? _Suggestions(session: s, word: word, candidates: candidates, onChose: widget.onChoseSpelling)
                     : const SizedBox(width: double.infinity),
@@ -906,14 +920,13 @@ class _Suggestions extends StatelessWidget {
 }
 
 /// Spellings for a marked word the cursor is in (tapped, selected, or just edited and checked
-/// again), in the same row as the Manglish suggestions: pick one, or Ignore (left as written for
-/// this visit) or Keep (never marked again on this device). Typing on simply goes on: dialect and
-/// regional words are often "unknown", and leaving them is the writer's choice.
+/// again), in the same row as the Manglish suggestions: pick one, or Add to my words (never marked
+/// again, on any device); a broken letter gets Close instead. Typing on simply goes on.
 class _SpellRow extends StatelessWidget {
-  const _SpellRow({required this.session, required this.issue, required this.onKeep, this.onSuggest});
+  const _SpellRow({required this.session, required this.issue, required this.onAdd, this.onSuggest});
   final EditorSession session;
   final SpellIssue issue;
-  final void Function(String word) onKeep;
+  final void Function(String word) onAdd;
   final Future<List<String>> Function(String word)? onSuggest;
 
   @override
@@ -922,8 +935,13 @@ class _SpellRow extends StatelessWidget {
     return SpellRow(
       issue: issue,
       onFix: (fix) => session.fixAsOneStep(() => ctrl?.fixSpelling(issue, fix)),
-      onIgnore: () => session.ignoreSpelling(issue.text),
-      onKeep: issue.kind == SpellKind.unicode ? null : () => onKeep(issue.text),
+      onAdd: () {
+        if (issue.kind == SpellKind.unicode) {
+          session.dismissSpelling(issue.text);
+        } else {
+          onAdd(issue.text);
+        }
+      },
       onSuggest: onSuggest == null ? null : () => onSuggest!(issue.text),
     );
   }

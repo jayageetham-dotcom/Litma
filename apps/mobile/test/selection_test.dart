@@ -8,6 +8,7 @@
 // remove the skip.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litma/app/providers.dart';
 import 'package:litma/data/forms.dart';
@@ -371,7 +372,7 @@ void main() {
     await closeEditor(t);
   });
 
-  testWidgets('spelling: Ignore in the strip clears the mark in every line and is kept with the work', (t) async {
+  testWidgets('spelling: Add to my words in the strip clears the mark in every line and keeps the word', (t) async {
     final s = await openEditor(t);
     final line = s.lines[6];
     expect(line.text.startsWith('പോയീ'), isTrue);
@@ -387,12 +388,13 @@ void main() {
     t.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
     await frames(t);
     expect(find.byKey(const ValueKey('spell-row')), findsOneWidget, reason: 'the marked word shows its row above the keyboard');
-    await t.tap(find.byKey(const ValueKey('spell-ignore')));
+    expect(find.byKey(const ValueKey('spell-ignore')), findsNothing, reason: 'one button now: Add to my words');
+    await t.tap(find.byKey(const ValueKey('spell-add')));
     await frames(t);
-    expect(s.isSpellIgnored('പോയീ'), isTrue);
+    final services = ProviderScope.containerOf(t.element(find.byType(SelectionLayer))).read(servicesProvider);
+    expect(services.myWords.words.contains('പോയീ'), isTrue);
     expect(s.controllerFor(s.lines[5]).spellIssues, isEmpty, reason: 'the same word elsewhere is left too');
     expect(find.byKey(const ValueKey('spell-row')), findsNothing);
-    expect(((s.settings['spellIgnored'] as List?) ?? const []).contains('പോയീ'), isTrue);
     await closeEditor(t);
   });
 

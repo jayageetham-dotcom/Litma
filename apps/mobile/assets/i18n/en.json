@@ -1343,7 +1343,15 @@
       "spaceAfter": "No space after a punctuation mark",
       "doubleSpace": "Two spaces between words",
       "doubleComma": "Two commas"
-    }
+    },
+    "addMine": "Add to my words",
+    "addMineHint": "This word is never marked again, on any of your devices.",
+    "added": "Added to your words:",
+    "undo": "Undo",
+    "close": "Close",
+    "closeHint": "Leave it as it is.",
+    "quietHint": "Malayalam joins words freely and every region has its own words, so these are only questions, never errors. Add a word to your words and it isn't marked again on any of your devices.",
+    "quietOff": "Without this, only likely typos are asked about: a word one letter away from a common word. Names, dialect words and joined words are left alone, and so are words you use in your other works."
   },
   "read": {
     "voice": "Voice",

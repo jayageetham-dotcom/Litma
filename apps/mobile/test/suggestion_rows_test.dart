@@ -13,7 +13,7 @@ import 'package:litma/data/spell.dart';
 import 'package:litma/editor/suggestion_rows.dart';
 
 /// What screen readers (TalkBack, VoiceOver) get from the rows above the keyboard: one button per
-/// spelling with a Malayalam label, Ignore and Keep by name with their hint, and the spelling row
+/// spelling with a Malayalam label, Add to my words (Close for a broken letter) by name with its hint, and the spelling row
 /// announced when it appears.
 
 Map<String, dynamic> strings(String code) => jsonDecode(File('assets/i18n/$code.json').readAsStringSync()) as Map<String, dynamic>;
@@ -50,7 +50,7 @@ void main() {
   testWidgets('spelling row: each spelling is one button read in Malayalam, and a tap uses it', (t) async {
     final h = t.ensureSemantics();
     String? fixed;
-    await pump(t, SpellRow(issue: broken, onFix: (f) => fixed = f, onIgnore: () {}));
+    await pump(t, SpellRow(issue: broken, onFix: (f) => fixed = f, onAdd: () {}));
     final first = t.getSemantics(find.byKey(const ValueKey('spell-fix-0')));
     expect(first, containsSemantics(label: 'ദുഃഖം', isButton: true, hasTapAction: true));
     expect(malayalam(first), isTrue);
@@ -60,42 +60,38 @@ void main() {
     h.dispose();
   });
 
-  testWidgets('spelling row: Ignore and Keep are named by their word, with the longer hint', (t) async {
+  testWidgets('spelling row: one Add to my words, named with its hint; no Ignore or Keep', (t) async {
     final h = t.ensureSemantics();
-    var ignored = false;
-    var kept = false;
-    await pump(t, SpellRow(issue: suspect, onFix: (_) {}, onIgnore: () => ignored = true, onKeep: () => kept = true));
+    var added = false;
+    await pump(t, SpellRow(issue: suspect, onFix: (_) {}, onAdd: () => added = true));
     expect(
-      t.getSemantics(find.byKey(const ValueKey('spell-ignore'))),
-      containsSemantics(label: check('ignore'), hint: check('ignoreHint'), isButton: true, hasTapAction: true),
+      t.getSemantics(find.byKey(const ValueKey('spell-add'))),
+      containsSemantics(label: check('addMine'), hint: check('addMineHint'), isButton: true, hasTapAction: true),
     );
-    expect(
-      t.getSemantics(find.byKey(const ValueKey('spell-keep'))),
-      containsSemantics(label: check('keep'), hint: check('keepHint'), isButton: true, hasTapAction: true),
-    );
-    await t.tap(find.byKey(const ValueKey('spell-ignore')));
-    await t.tap(find.byKey(const ValueKey('spell-keep')));
-    expect(ignored, isTrue);
-    expect(kept, isTrue);
+    expect(find.byKey(const ValueKey('spell-ignore')), findsNothing);
+    expect(find.byKey(const ValueKey('spell-keep')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('spell-add')));
+    expect(added, isTrue);
     h.dispose();
   });
 
-  testWidgets('spelling row: announced when it appears; no Keep for a broken letter', (t) async {
+  testWidgets('spelling row: announced when it appears; a broken letter gets Close, not Add to my words', (t) async {
     final h = t.ensureSemantics();
-    await pump(t, SpellRow(issue: broken, onFix: (_) {}, onIgnore: () {}));
+    await pump(t, SpellRow(issue: broken, onFix: (_) {}, onAdd: () {}));
     final kind = (strings('en')['check'] as Map<String, dynamic>)['kind']['unicode'] as String;
     expect(
       t.getSemantics(find.byKey(const ValueKey('spell-row'))),
       containsSemantics(isLiveRegion: true, label: check('announceTouch').replaceAll('{kind}', kind).replaceAll('{word}', 'ദു:ഖം')),
     );
-    expect(find.byKey(const ValueKey('spell-keep')), findsNothing);
+    expect(find.byKey(const ValueKey('spell-add')), findsNothing);
+    expect(t.getSemantics(find.byKey(const ValueKey('spell-close'))), containsSemantics(label: check('close'), hint: check('closeHint'), isButton: true));
     h.dispose();
   });
 
   testWidgets('spelling row: Malayalam interface strings when the app is in Malayalam', (t) async {
     final h = t.ensureSemantics();
-    await pump(t, SpellRow(issue: suspect, onFix: (_) {}, onIgnore: () {}, onKeep: () {}), locale: 'ml');
-    expect(t.getSemantics(find.byKey(const ValueKey('spell-ignore'))), containsSemantics(label: check('ignore', 'ml'), hint: check('ignoreHint', 'ml')));
+    await pump(t, SpellRow(issue: suspect, onFix: (_) {}, onAdd: () {}), locale: 'ml');
+    expect(t.getSemantics(find.byKey(const ValueKey('spell-add'))), containsSemantics(label: check('addMine', 'ml'), hint: check('addMineHint', 'ml')));
     h.dispose();
   });
 
@@ -119,7 +115,7 @@ void main() {
   testWidgets('unknown word: Suggest shows sound-alike words on request, and a tap uses one', (t) async {
     String? fixed;
     var asked = 0;
-    await pump(t, SpellRow(issue: unknown, onFix: (f) => fixed = f, onIgnore: () {}, onKeep: () {}, onSuggest: () async {
+    await pump(t, SpellRow(issue: unknown, onFix: (f) => fixed = f, onAdd: () {}, onSuggest: () async {
       asked++;
       return ['കാര്യം', 'കരം'];
     }));
@@ -135,11 +131,11 @@ void main() {
   });
 
   testWidgets('unknown word: no close words says so; marks with their own spellings have no Suggest', (t) async {
-    await pump(t, SpellRow(issue: unknown, onFix: (_) {}, onIgnore: () {}, onSuggest: () async => const <String>[]));
+    await pump(t, SpellRow(issue: unknown, onFix: (_) {}, onAdd: () {}, onSuggest: () async => const <String>[]));
     await t.tap(find.byKey(const ValueKey('spell-suggest')));
     await settle(t);
     expect(find.text(check('noSimilar')), findsOneWidget);
-    await pump(t, SpellRow(issue: suspect, onFix: (_) {}, onIgnore: () {}, onSuggest: () async => const ['x']));
+    await pump(t, SpellRow(issue: suspect, onFix: (_) {}, onAdd: () {}, onSuggest: () async => const ['x']));
     expect(find.byKey(const ValueKey('spell-suggest')), findsNothing);
   });
 }

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'manglish.dart';
 import 'manglish_rank.dart';
+import '../data/spell_words.dart';
 
 /// Supabase project (the same as the website and the desktop app). The publishable key is meant
 /// to be public; both can be overridden at build time:
@@ -90,8 +91,10 @@ class Transliterator {
       try {
         final text = await source();
         if (text != null && text.isNotEmpty) {
-          _ranker = await ManglishRanker.build(parseWordList(text));
+          final list = parseWordList(text);
+          _ranker = await ManglishRanker.build(list);
           _ranker!.setOwnWords(storyWords);
+          _common = CommonWords(list);
           return;
         }
       } catch (_) {
@@ -103,6 +106,11 @@ class Transliterator {
 
   /// The word list once loaded (for the spelling check), or null.
   ManglishRanker? get ranker => _ranker;
+
+  /// The common words of the word list once loaded (the spelling check asks only about a word one
+  /// small edit from one of them), or null.
+  CommonWords? get common => _common;
+  CommonWords? _common;
 
   /// Start loading the word list if needed; completes when it is ready (or couldn't load).
   Future<void> wordsReady() async {

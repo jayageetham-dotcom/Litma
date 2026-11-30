@@ -12,6 +12,7 @@ import '../data/ai.dart';
 import '../data/auth.dart';
 import '../data/dictionary.dart';
 import '../data/models.dart';
+import '../data/my_words.dart';
 import '../data/offline.dart';
 import '../data/spell.dart';
 import '../data/spell_engine.dart';
@@ -40,6 +41,9 @@ class Services {
   /// The spelling check (word lists cached for the visit) and the litma-spell engine it asks.
   late final Speller speller = Speller(dictionary);
   late final SpellEngineClient spellEngine = SpellEngineClient(auth);
+
+  /// The writer's own words (with the account) and the words of their other works.
+  late final MyWords myWords = MyWords(store, prefs);
   StreamSubscription<List<ConnectivityResult>>? _net;
 
   /// Follow the phone's network: no network means offline at once; back online starts a sync.

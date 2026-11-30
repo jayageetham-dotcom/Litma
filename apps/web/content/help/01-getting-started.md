@@ -46,7 +46,7 @@ You need an account so your works are saved safely and sync between your devices
 3. Choose **Create account**. Litma sends you an email.
 4. Open the email and choose the link in it to confirm your address. Then sign in.
 
-Or choose **Continue with Google** to use your Google account; there is no email to confirm.
+Or choose **Continue with Apple** or **Continue with Google** to use that account; there is no email to confirm. With Apple you can hide your email address: Apple then passes Litma a private address that forwards to you.
 
 Choose a password you don't use anywhere else. If a password has turned up in a data leak on another site, Litma asks you to pick a different one.
 

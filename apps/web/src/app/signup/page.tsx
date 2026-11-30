@@ -2,7 +2,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AuthShell, Field, GoogleButton, Notice } from "@/components/AuthShell";
+import { AppleButton, AuthShell, Field, GoogleButton, Notice } from "@/components/AuthShell";
 import { getSupabase } from "@/lib/supabase/client";
 import { authMessage, authRedirect, safeNext, useRedirectIfSignedIn } from "@/lib/auth";
 import { track } from "@/lib/analytics";
@@ -120,6 +120,7 @@ function SignupForm() {
         or
         <span className="h-px flex-1 bg-line" />
       </div>
+      <AppleButton onClick={() => (track("sign_up", { method: "apple" }), sb?.auth.signInWithOAuth({ provider: "apple", options: { redirectTo: authRedirect(next) } }))} />
       <GoogleButton onClick={() => (track("sign_up", { method: "google" }), sb?.auth.signInWithOAuth({ provider: "google", options: { redirectTo: authRedirect(next) } }))} />
       <p className="text-xs leading-relaxed text-muted">Your writing stays private unless you share a link to it.</p>
       <p className="text-xs leading-relaxed text-muted">

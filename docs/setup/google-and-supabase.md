@@ -137,6 +137,25 @@ Apple requires it once Google sign-in is offered in an iPhone app.
    The app shows Apple's own sheet and sends Apple's token to Supabase; no secret key is needed for
    that native flow.
 
+**Website and desktop (Mac App Store rule 4.8).** The sign-in and sign-up pages show
+**Continue with Apple**. That web flow needs a Services ID and a secret:
+
+1. Apple Developer → Identifiers → **+** → **Services IDs** → description "Litma web",
+   identifier `in.getlitma.web` → Register. Open it, tick **Sign in with Apple** → Configure:
+   primary App ID `in.getlitma.litma`; Domains `getlitma.in`, `jdexadomaxjtxlvgtldu.supabase.co`;
+   Return URL `https://jdexadomaxjtxlvgtldu.supabase.co/auth/v1/callback`. Save, Continue, Save.
+2. Keys → **+** → name "Litma Sign in with Apple", tick **Sign in with Apple** (Configure: primary
+   App ID `in.getlitma.litma`) → Register → download the `.p8` file (only once) and note the Key ID.
+3. Make the secret: Supabase's Apple guide has a generator
+   (https://supabase.com/docs/guides/auth/social-login/auth-apple, "Generate a client secret");
+   it needs the Team ID, the Key ID, the Services ID and the `.p8` file.
+4. Supabase → Authentication → Providers → **Apple**: Client IDs
+   `in.getlitma.web,in.getlitma.litma` (Services ID first), Secret Key = the secret from step 3.
+   Save. The `.p8` key stays on your Mac; never commit it.
+5. **The secret expires after six months.** Put a reminder in your calendar to make a new one
+   (step 3) and paste it in, or Apple sign-in on the website and desktop stops working.
+6. Check: https://getlitma.in/login/ → Continue with Apple → you come back signed in.
+
 ### 3.4 Check sign-in
 
 1. Open https://getlitma.in/login/ in a private window → **Continue with Google** → pick an account.

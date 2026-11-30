@@ -10,6 +10,10 @@ The website, and the shared code the desktop app bundles. Cross-app summary and 
   keyboard may compose words differently.
 
 
+## 2026-11-30: Sign in with Apple on web and desktop
+
+- `AppleButton` (black, Apple's white mark from `public/brands/apple.svg` via `AppleLogo onDark`) in `components/AuthShell.tsx`, shown above Continue with Google on `/login/` and `/signup/` (`provider: "apple"`, analytics `method: "apple"`). English inline like the rest of the auth pages. Help `01-getting-started.md` mentions it. Mac App Store guideline 4.8. Needs Supabase Apple provider set up for the web flow (setup guide 3.3).
+
 ## 2026-11-28: Journals (branch `journals`)
 
 - Tester fixes (`594bc06`): date line with the writer's words is kept (shared `hasWriting`, strict `isDateLine`, desk cleanup); whole-text journal search with `useDeferredValue` and cached sound keys in `shared/search.ts`; `xmlSafe` in every Word export; print view header with no journals; From/To swap; `setEditable(false)` before ‹ › and Back; MCP journal dates in the writer's time zone and `create_document` journal layout. Phone progress in the sticky footer and 13 px switcher text below 360 (`2ccc7e2`).

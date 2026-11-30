@@ -235,6 +235,20 @@ export const store = {
     );
   },
 
+  /**
+   * The plain text of the writer's works (not trashed) as this device already keeps it: the offline
+   * copy, refreshed by every desk listing (local mode: the works themselves). No request is made.
+   * The spelling check learns the writer's own words from it (lib/spell.ts).
+   */
+  async writerTexts(): Promise<{ id: string; text: string }[]> {
+    if (!getSupabase())
+      return lsGet<LitmaDoc[]>(LS_DOCS, [])
+        .filter((d) => !d.archived)
+        .map((d) => ({ id: d.id, text: plainText(d.content) }));
+    const kept = await cache.all<KeptDoc>("documents").catch(() => [] as KeptDoc[]);
+    return kept.filter((d) => !d.archived && d.title !== undefined).map((d) => ({ id: d.id, text: plainOf(d) }));
+  },
+
   /** Which of these works have their text on this device (all of them in local mode). */
   async keptWithText(ids: string[]): Promise<Set<string>> {
     if (!getSupabase()) return new Set(ids);

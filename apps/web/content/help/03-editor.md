@@ -78,7 +78,7 @@ Drag over the words you want, or press <kbd>Shift</kbd> with the arrow keys. A s
 
 On a computer (in the browser and the desktop app), right-click in your text for Litma's own menu:
 
-- On a marked word, its spellings come first, with **Ignore** and **Keep**.
+- On a marked word, its spellings come first, with **Add to my words**.
 - **Cut**, **Copy**, **Paste**, **Paste without formatting**, **Delete** and **Select all**.
 - **Look up in dictionary**, **Find rhymes** and **Ask AI** for the word under the pointer or your selection.
 - **Bold**, **Italic**, **Underline**, **Clear formatting** and **Keyboard shortcuts**.
@@ -124,9 +124,8 @@ Litma checks Malayalam spelling as you write, with its own Malayalam engine: it 
 Marks appear in your text as you write. Click or tap a marked word (or select it) and its suggestions open right there: under the word on a computer, in the strip above the keyboard on a phone. Edit a marked word and, once you pause, the suggestions are for the whole new word.
 
 - Pick a spelling to put it in place of the word.
-- **Ignore** leaves the word as you wrote it. It isn't marked again in this work, on any of your devices, even after you close it. Other works still mark it.
-- Changed your mind? **Undo** (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd>, or the undo button) takes back a fix, an Ignore or a Keep, one at a time and in the order you did them, along with your other edits. Redo brings them back.
-- **Keep** leaves it for good: a kept word isn't marked again on this device.
+- **Add to my words** leaves the word as you wrote it, for good: it isn't marked again in any work, on any of your devices. A short note confirms it, with **Undo**.
+- Changed your mind? **Undo** (<kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd>, or the undo button) takes back a fix or an added word, one at a time and in the order you did them, along with your other edits. Redo brings them back.
 - **Suggest** appears on a word marked "Not in the dictionary", which has no spellings of its own. It shows known words that sound like yours (കര്യം → കാര്യം). Nothing is shown until you ask, so a name or a word you made up is never pushed to change.
 - Or just carry on typing. A dialect or regional word is often right as it is; the suggestion is only a choice. <kbd>Esc</kbd> closes the suggestions on a computer.
 - With the keyboard: <kbd>↓</kbd> and <kbd>↑</kbd> move through the suggestions, <kbd>Enter</kbd> uses the highlighted one, <kbd>Esc</kbd> closes them. If you reached the word with the arrow keys, the arrows keep moving the cursor; press <kbd>Alt</kbd> + <kbd>↓</kbd> to go into the suggestions. Screen readers say what is marked and read each suggestion as you move.
@@ -134,12 +133,21 @@ Marks appear in your text as you write. Click or tap a marked word (or select it
 1. Choose **Spelling and grammar** on the right-hand rail to see every mark in a list. Litma marks these in your text:
    - **Broken letters** (blue wavy line): Malayalam typed in an old or broken way that looks right but searches and sorts wrongly, like ന്‍ for ൻ or a colon for ഃ (ദു:ഖം for ദുഃഖം).
    - **Misspellings** (red wavy line): words often written wrongly (ഉൽഘാടനം for ഉദ്ഘാടനം), with the standard spelling.
-   - **Check spelling?** (amber wavy line): a word the engine doesn't know that is close to words it does, like പോയീ (പോയി) or ഹ്രുദയം (ഹൃദയം), or one letter away from a common word, like പുസ്ടകം (പുസ്തകം). This works offline too. The most likely spelling is listed first. It's a question: if your word is right, choose **Keep**.
+   - **Check spelling?** (amber wavy line): a likely typo, a word nobody knows that is one letter away from a common word, like പോയീ (പോയി) or പുസ്ടകം (പുസ്തകം). This works offline too. The common word is listed first. It's a question: if your word is right, choose **Add to my words**.
    - **Spacing**: a space before a comma or full stop, no space after one, two spaces between words, or two commas.
-2. Click a fix in the list to use it, or **Keep** to leave the word as it is. A kept word isn't marked again on this device. **Fix all** puts every broken letter and spacing mark right at once.
+2. Click a fix in the list to use it, or **Add to my words** to leave the word as it is. **Fix all** puts every broken letter and spacing mark right at once.
 3. Untick **Mark spelling in the text** or **Mark spacing around punctuation** to hide those marks.
 
-Names, dialect and words from every region and community are often unknown to any dictionary. Litma never calls them mistakes: a word the engine can't place and can't match to a close spelling is left alone. Tick **Also mark words the dictionary doesn't have** to see those too, with a faint dotted line.
+Names, dialect and words from every region and community are often unknown to any dictionary. Litma never calls them mistakes. A word is left alone when:
+
+- the dictionary or the engine knows it, with any ending (കുട്ടികൾക്ക്);
+- it is two or three known words joined (മരക്കൊമ്പ്, കടൽത്തീരം);
+- it is one of your words, a Story World name, or a word you use in two of your other works (or three times in them);
+- it isn't one letter away from a common word, so it is most likely a name or a word of your own.
+
+Tick **Also mark words the dictionary doesn't have** to see the unknown words too, with a faint dotted line.
+
+> Your words are kept with your account, so every device knows them. The words learned from your other works are worked out on your device from the works it already has, and aren't sent anywhere.
 
 > The words being checked go to Litma's own server and aren't kept. Without a connection, Litma still marks broken letters, common misspellings and spacing.
 

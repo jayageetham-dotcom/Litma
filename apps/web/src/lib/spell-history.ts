@@ -9,9 +9,9 @@ import { closeHistory, redoDepth, undoDepth } from "@tiptap/pm/history";
  *  - A fix (spelling card, right-click menu, Check panel, grammar cards) is its own undo step:
  *    `applyFix` closes the history group before and after it, so it never merges with typing or
  *    with the next fix.
- *  - Ignore and Keep change no text, so ProseMirror's history can't hold them. They go on a small
+ *  - "Add to my words" changes no text, so ProseMirror's history can't hold them. They go on a small
  *    stack of their own, each tagged with the history depth at that moment; Ctrl/⌘+Z (and the
- *    toolbar) undoes whichever came last, the edit or the Ignore/Keep, and redo replays them in order.
+ *    toolbar) undoes whichever came last, the edit or the added word, and redo replays them in order.
  */
 export interface SpellAct {
   undo: () => void;
@@ -39,7 +39,7 @@ export function spellHistoryOnEdit() {
   future = [];
 }
 
-/** Record an Ignore or Keep the writer just did, so Ctrl/⌘+Z can take it back. */
+/** Record an "Add to my words" the writer just did, so Ctrl/⌘+Z can take it back. */
 export function recordSpellAct(act: SpellAct) {
   const e = editorRef;
   if (!e || e.isDestroyed) return;
@@ -83,7 +83,7 @@ export function canRedoAll(editor: Editor): boolean {
   return (!!top && top.depth === undoDepth(editor.state)) || editor.can().redo();
 }
 
-/** Ctrl/⌘+Z and the toolbar's Undo: the last Ignore/Keep if it came after the last edit, else the edit. */
+/** Ctrl/⌘+Z and the toolbar's Undo: the last added word if it came after the last edit, else the edit. */
 export function undoAll(editor: Editor): boolean {
   dropStale(editor);
   const top = past[past.length - 1];
@@ -107,4 +107,11 @@ export function redoAll(editor: Editor): boolean {
   }
   if (!redoDepth(editor.state)) return false;
   return editor.chain().focus().redo().run();
+}
+
+/** Undo one recorded act from outside the keys (the toast's Undo), and take it off the stack. */
+export function undoAct(act: SpellAct) {
+  const at = past.findIndex((p) => p.act === act);
+  if (at >= 0) past.splice(at, 1);
+  act.undo();
 }

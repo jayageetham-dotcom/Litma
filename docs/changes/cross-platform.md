@@ -7,6 +7,14 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-11-30: Mac App Store review fixes (branch `mac-review-fixes`)
+
+- Apple rejected macOS 0.7.33 (42) on 30 Nov: 4.8 (Google sign-in without an equal option), 2.1 (demo account didn't work), 2.4.5(i) twice (~/Downloads preset; `files.downloads.read-write` entitlement unused).
+- 4.8: **Sign in with Apple** on the web and desktop sign-in and sign-up pages, above Google (`AppleButton` in `components/AuthShell.tsx`, `app/login/page.tsx`, `app/signup/page.tsx`; `signInWithOAuth({ provider: "apple" })`, same redirect and desktop routing as Google: `appleid.apple.com` was already in `IN_APP_HOSTS`). The phone app had it already. **Needs the owner's Apple web setup** (setup guide 3.3, "Website and desktop") before it works; until then the button ends on a Supabase error page.
+- 2.4.5(i): desktop `src/downloads.ts` (`registerDownloads`, before `whenReady`): every download (Word, PDF, backups, CSV) opens the Save dialog with only the file name, never a preset folder. `build/entitlements.mas.plist` loses `com.apple.security.files.downloads.read-write`; user-selected read-write and bookmarks stay (backup folder).
+- 2.1: the reviewer account `jagath.gj+reviewer@gmail.com` no longer exists in `auth.users` (checked 30 Nov; most likely deleted by a reviewer testing Delete account). Owner recreates it; reply to App Review asks them to use a fresh sign-up for the deletion test.
+- Checked: desktop and web `tsc --noEmit`. Not run: `npm run build`, a packaged MAS build, real Apple sign-in. Needs a Release (desktop store build) for the Mac App Store.
+
 ## 2026-11-30: Quiet spelling check (branch `spell-quiet`)
 
 - Owner (29 Nov): stop underlining correct and joined words. Web, desktop, phone and MCP `check_spelling` now mark only likely typos: a word nobody knows, not a compound of known parts, one small edit from a common word, with that word first (`packages/shared/src/spell-words.ts` + `spell.ts`; phone `lib/data/spell_words.dart` + `spell.dart`, same answers checked by `test/spell_words_vectors.json`). Words in the writer's other works and Story World count as known. One "Add to my words" (with the account, `profiles.preferences.myWords`) replaces Ignore/Keep everywhere; old ignored words are still read.
@@ -279,6 +287,7 @@ App Store Connect app made (Apple ID 6834719757, 13+); listing and iPhone screen
 
 ## Open items
 
+- Mac App Store (30 Nov): Apple web sign-in setup (owner), recreate the reviewer account, Release, then reply to App Review and resubmit. Sign in with Apple on the website not yet tried end to end.
 - Manglish (30 Nov): the composing word shows a gap between n and j in the Gayathri journal font (its Latin j); decide whether the mark uses a Latin font. Owner to try palanaalalanja-type words online on the phone.
 - Journals (28 Nov): not yet seen in cloud mode (listing `text`, "not on this device" export box), MCP not run on Deno, no real phone, phone/web .docx not opened in Word itself (LibreOffice opens them). A journal titled in one time zone and opened in another shows its date as a real title (tester note 7). Old phone apps that shared a journal while offline are now refused by the server; later offline edits to that journal stay in that device's failed outbox (note 12). Title box stays editable while ‹ › waits for a save.
 - Keyboard: Android and iOS projects in `apps/keyboard` (Swift/Kotlin Manglish ranker ports with the shared vector tests), handwriting prototype (ML Kit Malayalam model: availability, quality, iOS keyboard memory), `keyboard-release.yml` for store builds, bundle ids.

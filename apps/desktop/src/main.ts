@@ -12,6 +12,7 @@ import { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, protocol, shell, t
 import { checkForUpdates, currentState, downloadUpdate, installUpdate, startUpdateChecks } from "./updater";
 import { markRang, setReminder, showNotification, startReminders, type ReminderState } from "./reminders";
 import { registerBackup } from "./backup";
+import { registerDownloads } from "./downloads";
 import { store } from "./store";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -327,6 +328,8 @@ if (!app.requestSingleInstanceLock()) {
       win.focus();
     }
   });
+  // before ready: the default session is created when the app is ready
+  registerDownloads();
   app.whenReady().then(() => {
     protocol.handle(SCHEME, serve);
     ipcMain.handle("litma:update:check", () => checkForUpdates(true));

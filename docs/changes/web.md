@@ -29,6 +29,10 @@ The website, and the shared code the desktop app bundles. Cross-app summary and 
   keyboard may compose words differently.
 
 
+## 2026-11-30: Sign in with Apple on web and desktop
+
+- `AppleButton` (black, Apple's white mark from `public/brands/apple.svg` via `AppleLogo onDark`) in `components/AuthShell.tsx`, shown above Continue with Google on `/login/` and `/signup/` (`provider: "apple"`, analytics `method: "apple"`). English inline like the rest of the auth pages. Help `01-getting-started.md` mentions it. Mac App Store guideline 4.8. Needs Supabase Apple provider set up for the web flow (setup guide 3.3).
+
 ## 2026-11-29: Journal arrows at the end of the title bar (branch `journal-arrows`)
 
 - Owner (29 Nov): ← and ‹ side by side looked like two back buttons. Now ← stays alone at the left and ‹ › sit as one pair after the title and its Started · Edited line, before Export (`components/editor/Workspace.tsx`: title block `flex-1` again, the fixed-width wrapper from review finding 4 is gone; the pair keeps its place because the title takes the room between). Labels: en `journals.prev`/`next` now "Earlier journal, {date}" / "Later journal, {date}", ml next is "പിന്നീടുള്ള ജേണൽ, {date}" (prev kept). Help `04-writing-types.md` (Move between journals) updated. Phone: flutter-dev.

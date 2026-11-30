@@ -6,6 +6,8 @@ Actions → **Release** builds new installers. Cross-app summary and open items:
 
 ## Open items
 
+- **Release needed** for the Mac App Store fixes (2026-11-30): `src/downloads.ts` (Save dialog for every download) and the entitlements without Downloads. Check a packaged MAS build: Word export asks where to save; Sign in with Apple opens in the window and comes back signed in.
+
 - **Release needed** for Journals (2026-11-28, shared web code only). No desktop-only change: the print view opens as an app window (`setWindowOpenHandler` allows the app origin) and Word files download as before.
 
 - **Release needed** for the interaction audit fixes and spelling undo (2026-11-28, shared web code).
@@ -34,6 +36,11 @@ Actions → **Release** builds new installers. Cross-app summary and open items:
 - In the Playwright Electron run, `page.goto` to an `app://` address with a query string, or away
   from an open editor, was aborted; in-app clicks work. Use clicks in tests.
 
+
+## 2026-11-30: Mac App Store review fixes
+
+- `src/downloads.ts` (new), registered in `main.ts` before `app.whenReady`: `session-created` → `will-download` → `item.setSaveDialogOptions({ defaultPath: <file name only> })`, so every export asks where to save and never presets ~/Downloads (App Review 2.4.5(i)).
+- `build/entitlements.mas.plist`: removed `com.apple.security.files.downloads.read-write` (App Review 2.4.5(i)). Sign in with Apple comes from the web code (see web.md). Unverified in a packaged build.
 
 ## 2026-11-28: Journals (branch `journals`)
 

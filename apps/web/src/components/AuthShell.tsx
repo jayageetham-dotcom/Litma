@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { ColourField, LandingNav } from "./landing/LandingChrome";
 import { DownloadNavLink } from "./landing/DesktopDownload";
+import { AppleLogo } from "./icons/Brands";
 
 const LINES: { ml: string; en?: string; by?: string }[] = [
   {
@@ -129,6 +130,19 @@ export function GoogleButton({ onClick, disabled }: { onClick: () => void; disab
         <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
       </svg>
       Continue with Google
+    </button>
+  );
+}
+
+/**
+ * Sign in with Apple, beside Google on the sign-in and sign-up pages (web and desktop). The Mac App
+ * Store asks for it whenever Google is offered (guideline 4.8). Apple's style: black, white mark.
+ */
+export function AppleButton({ onClick, disabled, label = "Continue with Apple" }: { onClick: () => void; disabled?: boolean; label?: string }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className="btn w-full justify-center !py-3 !bg-black !text-white hover:!bg-black/85">
+      <AppleLogo size={16} onDark />
+      {label}
     </button>
   );
 }

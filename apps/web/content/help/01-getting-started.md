@@ -150,7 +150,7 @@ Deleting a work moves it to the trash first, so a slip of the hand never loses a
 
 ![The Trash tab](shots/desk-trash.webp)
 
-1. On the desk point at a work, choose **Move to trash** and confirm. (On the phone, swipe the work or use its menu; a note with **Undo** appears for a moment.)
+1. On the desk point at a work, choose **Move to trash** and confirm. (On the phone, swipe the work to the left to show the trash button, tap it and confirm, or use its menu; a note with **Undo** appears for a moment. A swipe on its own never moves a work.)
 2. To get it back, open the **Trash** tab and choose **Restore**.
 3. To delete one work for good, choose **Delete forever** on it. **Empty trash** deletes everything in the trash.
 

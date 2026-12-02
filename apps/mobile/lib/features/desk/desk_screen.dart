@@ -27,6 +27,7 @@ import '../../features/reader/reader_screen.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/common.dart';
+import '../../widgets/swipe_reveal.dart';
 import '../books/book_screen.dart';
 import '../profile/profile_screen.dart';
 import 'journals_view.dart';
@@ -200,6 +201,13 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
   }
 
   Future<void> _trash(LitmaDoc d) => _trashId(d.id);
+
+  /// The trash button a swipe shows: asks first, since the button sits where a thumb rests.
+  Future<void> _confirmTrash(LitmaDoc d) async {
+    final ok = await confirm(context,
+        title: context.t('desk.trashWork.title', {'title': d.title}), body: context.t('desk.trashWork.body'), action: context.t('desk.trashWork.confirm'), danger: true);
+    if (ok) await _trash(d);
+  }
 
   /// Trash a work from the desk (swipe, long press) or from inside the editor: off the list at once,
   /// then the store, then a toast with Undo.
@@ -441,7 +449,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
                       face: JournalCard(doc: r.doc!),
                       onClosed: _after,
                       onLongPress: () => _actions(r.doc!),
-                      onSwipe: () => _trash(r.doc!),
+                      onTrash: () => _confirmTrash(r.doc!),
                     ),
                   );
             return _firstLoad ? FadeSlideIn(index: i, child: row) : row;
@@ -619,7 +627,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
                               pinned: d.id == pinned,
                               onClosed: _after,
                               onLongPress: () => _actions(d),
-                              onSwipe: () => _trash(d),
+                              onTrash: () => _confirmTrash(d),
                             )
                           : _TrashCard(key: ValueKey(d.id), doc: d, onRestore: () => _restore(d), onDelete: () => _deleteForever(d));
                       return _firstLoad ? FadeSlideIn(index: i, child: card) : card;
@@ -825,7 +833,7 @@ class _Tabs extends StatelessWidget {
 
 /// A work on the desk. Tapping grows the card into the editor (container transform).
 class _OpenableCard extends StatelessWidget {
-  const _OpenableCard({super.key, required this.doc, required this.onClosed, required this.onLongPress, required this.onSwipe, this.pinned = false, this.face});
+  const _OpenableCard({super.key, required this.doc, required this.onClosed, required this.onLongPress, required this.onTrash, this.pinned = false, this.face});
   final LitmaDoc doc;
 
   /// The card's face; a work card by default (journals have their own).
@@ -833,25 +841,15 @@ class _OpenableCard extends StatelessWidget {
   final bool pinned;
   final ValueChanged<Object?> onClosed;
   final VoidCallback onLongPress;
-  final VoidCallback onSwipe;
+  final VoidCallback onTrash;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Dismissible(
-      key: ValueKey('swipe-${doc.id}'),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => onSwipe(),
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 28),
-        decoration: BoxDecoration(color: c.dangerSoft, borderRadius: BorderRadius.circular(LitmaRadius.lg)),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(LucideIcons.trash2, color: c.danger),
-          const SizedBox(height: 4),
-          Text(context.t('desk.tabs.trash'), style: TextStyle(color: c.danger, fontWeight: FontWeight.w600, fontSize: 12)),
-        ]),
-      ),
+    return SwipeReveal(
+      label: context.t('desk.moveToTrash'),
+      onAction: onTrash,
+      radius: LitmaRadius.lg,
       child: OpenContainer<Object?>(
         transitionDuration: Motion.of(context, Motion.page),
         transitionType: ContainerTransitionType.fadeThrough,

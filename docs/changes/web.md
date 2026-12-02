@@ -4,6 +4,9 @@ The website, and the shared code the desktop app bundles. Cross-app summary and 
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
 
+## 2026-12-02: Google Play link
+- `STORE_LINKS.android` = https://play.google.com/store/apps/details?id=in.getlitma.litma; `download.androidReq`, `download.mobileLive` reworded (en + ml); help `10-apps.md`; JSON-LD `operatingSystem` adds iOS and Android. Desktop hides download pages, so no Release needed for it.
+
 ## 2026-11-30: Quiet spelling check (branch `spell-quiet`)
 - Owner (29 Nov): correct words and joined words were underlined. Now a word is marked only when it is one small slip from a common word and not a compound of known parts (`packages/shared/src/spell-words.ts`, `spell.ts` `typoFixes`); words in the writer's other works (`store.writerTexts`, offline copy) and Story World count as known; one "Add to my words" (kept with the account, `preferences.myWords`) with an Undo toast (`SpellSuggest.tsx` `SpellToast`) replaces Ignore/Keep. MCP `check_spelling` uses the same rule. Measured by `scripts/spell-lab/quiet-check.ts` (0 of 348 prose words, 0 of 2000 compounds marked; 93% of one-edit typos caught). Help `03-editor.md` updated. Needs a desktop Release.
 

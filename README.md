@@ -1,6 +1,6 @@
 # Litma · ലിറ്റ്മ
 
-A Malayalam writing desk for notes, novels, short stories, poems, screenplays, features, essays, plays, lyrics and journals, on real A4 pages, typed in **Manglish**, **Malayalam** or English, even offline. On the web, as a desktop app for macOS and Windows (a Linux AppImage is still built but not offered on the website for now), and as a phone app for iPhone and Android (store release pending).
+A Malayalam writing desk for notes, novels, short stories, poems, screenplays, features, essays, plays, lyrics and journals, on real A4 pages, typed in **Manglish**, **Malayalam** or English, even offline. On the web, as a desktop app for macOS and Windows (a Linux AppImage is still built but not offered on the website for now), and as a phone app for iPhone ([App Store](https://apps.apple.com/app/id6834719757)) and Android ([Google Play](https://play.google.com/store/apps/details?id=in.getlitma.litma)). Downloads: https://getlitma.in/download/
 
 **Live:** https://getlitma.in · **MCP:** https://getlitma.in/mcp
 
@@ -28,7 +28,7 @@ docs/changes       what changed in each app and what is still open (for maintain
 |---|---|
 | Web app: Next.js 15 static export, React 19, Tiptap 2, Tailwind v4 + SCSS | cPanel, getlitma.in's web root (FTPS from GitHub Actions) |
 | Desktop app: Electron, serving its own copy of the web build | the writer's Mac, Windows or Linux computer (installers on `litma-releases`) |
-| Phone app: Flutter, native editor, SQLite copy for offline | iPhone and Android (App Store / Google Play, once the store accounts are set up) |
+| Phone app: Flutter, native editor, SQLite copy for offline | iPhone and Android ([App Store](https://apps.apple.com/app/id6834719757) / [Google Play](https://play.google.com/store/apps/details?id=in.getlitma.litma)) |
 | Accounts, documents, versions, AI inbox, writing stats | Supabase project `jdexadomaxjtxlvgtldu` (Postgres + RLS, Auth, Storage, Realtime) |
 | Manglish: offline engine first (letter rules + real words ranked from a 150k-word list), Google Input Tools predictions on top | `packages/shared/src/manglish.ts` + `manglish-rank.ts` (Dart ports in `apps/mobile/lib/core/`), word list `scripts/build-manglish-words.mjs` → `/dict/manglish-words.txt`, Edge Function `litma-transliterate` |
 | AI companion (Claude / GPT / Gemini, streamed, writer's own key) | Edge Function `litma-ai` (signed-in users only) |

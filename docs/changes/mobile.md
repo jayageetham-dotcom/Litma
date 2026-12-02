@@ -3,6 +3,9 @@
 Reaches writers only through store builds. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-12-02: Google Play link
+- `assets/i18n/*.json` refreshed (`download.androidReq`, `download.mobileLive`); the phone shows neither. `update_check.dart` reads `mobile.android` from latest.json, which gets the Play link at the next Release (`desktop.yml`).
+
 ## 2026-11-30: Quiet spelling check (branch `spell-quiet`)
 
 - Same rule as the web (owner, 29 Nov): a word is marked only when nobody knows it, it isn't two or three known parts joined, and it is one small slip from a common word (that word first). New `lib/data/spell_words.dart` (port of `packages/shared/src/spell-words.ts`: `CommonWords`, `smallEdit`, `aksharaCount`, `compoundSplits`, `isCompound`, `learnWords`, `mergeMyWords`); `lib/data/spell.dart` (`typoFixes`, `isHeadword`, new `check(common:)`, `Speller.from` for tests). The common words are built from the Manglish word list (`Transliterator.common`, `lib/core/config.dart`); `ManglishRanker.rankFixes/closeWords` are no longer used by the check.

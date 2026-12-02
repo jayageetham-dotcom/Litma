@@ -7,6 +7,12 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-12-02: Android on Google Play
+
+- Android app is live on Google Play (https://play.google.com/store/apps/details?id=in.getlitma.litma). `STORE_LINKS.android` (`apps/web/src/lib/release.ts`) set, so the Google Play badge and the Android rows on the home page and `/download/` open the listing instead of "Coming soon"/"Soon". `download.androidReq` and `download.mobileLive` (en + ml, phone copy refreshed) no longer say "on its way". Help `10-apps.md#phone-app`, README, setup guide 10.4, home page JSON-LD `operatingSystem`.
+- `latest.json`'s `mobile.android` link (written by `.github/workflows/desktop.yml`) is set too, but reaches the server only at the next Release; until then the phone's update card has no Android store link.
+- Checked: `tsc --noEmit` (web), `i18n:check`. Website only via deploy; no app build needed for writers.
+
 ## 2026-11-30: Mac App Store review fixes (branch `mac-review-fixes`)
 
 - Apple rejected macOS 0.7.33 (42) on 30 Nov: 4.8 (Google sign-in without an equal option), 2.1 (demo account didn't work), 2.4.5(i) twice (~/Downloads preset; `files.downloads.read-write` entitlement unused).

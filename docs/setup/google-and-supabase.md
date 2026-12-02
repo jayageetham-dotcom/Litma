@@ -380,7 +380,7 @@ Actions → **New repository secret**.
 ### 10.4 After the apps are live
 
 - Put the store links in `STORE_LINKS` (`apps/web/src/lib/release.ts`) and the `mobile` block of
-  `latest.json` (`ios`, `android`), so the website's "Coming soon" buttons become real.
+  `latest.json` (`ios`, `android`), so the website's "Coming soon" buttons become real. Done for both (Dec 2026): Google Play is `https://play.google.com/store/apps/details?id=in.getlitma.litma`.
 - Each Actions → **Release** sends the phone build to TestFlight and Play internal testing; you
   promote it to the stores from App Store Connect and Play Console.
 

@@ -40,7 +40,7 @@ const STRUCTURED_DATA = {
       image: `${SITE}/og-image.jpg`,
       applicationCategory: "LifestyleApplication",
       applicationSubCategory: "Writing",
-      operatingSystem: "Web, macOS, Windows",
+      operatingSystem: "Web, macOS, Windows, iOS, Android",
       inLanguage: ["ml", "en"],
       downloadUrl: `${SITE}/download/`,
       publisher: { "@id": `${SITE}/#organization` },

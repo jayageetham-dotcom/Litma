@@ -16,6 +16,7 @@ import '../../data/analytics.dart';
 import '../../data/dictionary.dart';
 import '../../editor/writing_aids.dart' show RhymeFinderView;
 import '../../widgets/common.dart';
+import '../../widgets/swipe_reveal.dart';
 import '../../core/keyboard.dart';
 
 /// നാട്ടറിവ് categories (assets/data/nattarivu.json, from packages/shared/src/nattarivu.ts).
@@ -588,11 +589,12 @@ class _SavedView extends ConsumerWidget {
         final word = '${b['word']}';
         return FadeSlideIn(
           index: i,
-          child: Dismissible(
+          child: SwipeReveal(
             key: ValueKey('bm-$word'),
-            direction: DismissDirection.endToStart,
-            background: Container(alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), child: Icon(LucideIcons.trash2, color: c.danger)),
-            onDismissed: (_) async {
+            label: context.t('saved.remove'),
+            radius: LitmaRadius.md,
+            margin: const EdgeInsets.only(bottom: 8),
+            onAction: () async {
               await ref.read(servicesProvider).store.removeBookmark(word);
               ref.invalidate(bookmarksProvider);
             },

@@ -14,6 +14,7 @@ import '../../data/forms.dart';
 import '../../data/models.dart';
 import '../../editor/document.dart';
 import '../../widgets/common.dart';
+import '../../widgets/swipe_reveal.dart';
 import '../../widgets/script_field.dart';
 import '../reader/reader_screen.dart';
 import 'book_export.dart';
@@ -384,17 +385,11 @@ class _BookScreenState extends ConsumerState<BookScreen> {
             final type = it['type'] as String? ?? 'text';
             final doc = type == 'document' ? _docs[it['documentId']] : null;
             final chapterNo = type == 'document' ? items.take(i + 1).where((x) => x['type'] == 'document').length : null;
-            return Dismissible(
+            return SwipeReveal(
               key: ValueKey('item-${it['id']}'),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 22),
-                margin: const EdgeInsets.only(bottom: 6),
-                decoration: BoxDecoration(color: c.dangerSoft, borderRadius: BorderRadius.circular(12)),
-                child: Icon(LucideIcons.trash2, color: c.danger),
-              ),
-              onDismissed: (_) {
+              label: context.t('book.remove'),
+              margin: const EdgeInsets.only(bottom: 6),
+              onAction: () {
                 final list = [...items]..removeAt(i);
                 _change({'structure': list});
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(

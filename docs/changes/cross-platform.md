@@ -7,6 +7,10 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-12-02: Phone swipe shows a trash button (branch `swipe-reveal`)
+
+- Phone only (web and desktop have no swipe; they already confirm Move to trash). A swipe on a work, journal, book part or saved word now only reveals a trash button; the work is trashed after tapping it and confirming. Details in `mobile.md`. Help `01-getting-started.md` updated (website at the next deploy). Needs a phone store build.
+
 ## 2026-12-02: Android on Google Play
 
 - Android app is live on Google Play (https://play.google.com/store/apps/details?id=in.getlitma.litma). `STORE_LINKS.android` (`apps/web/src/lib/release.ts`) set, so the Google Play badge and the Android rows on the home page and `/download/` open the listing instead of "Coming soon"/"Soon". `download.androidReq` and `download.mobileLive` (en + ml, phone copy refreshed) no longer say "on its way". Help `10-apps.md#phone-app`, README, setup guide 10.4, home page JSON-LD `operatingSystem`.

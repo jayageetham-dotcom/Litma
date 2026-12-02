@@ -3,6 +3,12 @@
 Reaches writers only through store builds. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-12-02: A swipe only shows the trash button (branch `swipe-reveal`)
+
+- Owner: swiping a work left moved it to the trash at once. Now a swipe only slides the row aside and shows a round trash button (Mail-style); tapping it asks "Move ‹title› to the trash?" (`desk.trashWork.*`, the web's strings) and then trashes with the Undo note as before. A short swipe springs back; tapping an open row, swiping it back or opening another row closes it; screen readers get "Move to trash" as a custom action.
+- New `lib/widgets/swipe_reveal.dart` (`SwipeReveal`), used by the desk and journal cards (`_OpenableCard`, `onTrash` → `_confirmTrash` in `features/desk/desk_screen.dart`), book contents (`features/books/book_screen.dart`, button removes with Undo, no dialog) and saved words (`features/dictionary/dictionary_screen.dart`, button removes). No `Dismissible` left in the app.
+- Help `01-getting-started.md` and the phone README updated. Test `test/swipe_reveal_test.dart`. Not tried on a real phone (feel of the drag in the desk grid and the book list's drag-to-reorder). Needs a store build.
+
 ## 2026-12-02: Google Play link
 - `assets/i18n/*.json` refreshed (`download.androidReq`, `download.mobileLive`); the phone shows neither. `update_check.dart` reads `mobile.android` from latest.json, which gets the Play link at the next Release (`desktop.yml`).
 

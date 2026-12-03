@@ -401,6 +401,49 @@ Without it, the first launch of the Mac app needs right-click → Open.
    keychain made by `apps/desktop/scripts/mac-keychain.sh` (electron-builder 25.1.8 can't unlock its
    own); if the certificate is wrong, its log says which secret to check. Then delete the `.p12`.
 
+### 10.6 Meta app ads (Facebook and Instagram install ads)
+
+The phone app has Meta's SDK (`apps/mobile/lib/data/meta_ads.dart`) and the website has the Meta
+Pixel on its public pages only (`apps/web/src/lib/meta-pixel.ts`). Both stay off until the ids below
+are set, and for any writer who switches off Settings → Usage statistics. Desktop apps get neither
+(Meta's app ads only send people to the App Store and Google Play).
+
+1. [developers.facebook.com/apps](https://developers.facebook.com/apps) → **Create app** → use case
+   **Create & manage app ads** (or "Other" → Business), business portfolio **Litma**
+   (Business ID 1915827759797577). Name it Litma.
+2. App settings → **Basic**: copy the **App ID**. App settings → **Advanced** → Security → **Client
+   token**: copy it. Fill in Privacy Policy URL `https://getlitma.in/privacy/`, User data deletion
+   `https://getlitma.in/help/delete-account/`, category Productivity, the app icon.
+3. Basic → **Add platform**:
+   - **iOS**: bundle ID `in.getlitma.litma`, the App Store ID (the number after `id` in the App
+     Store link).
+   - **Android**: package `in.getlitma.litma`, class `in.getlitma.litma.MainActivity`, Google Play
+     store. **Key hashes**: Play Console → Litma → Test and release → App integrity → App signing →
+     copy the **SHA-1** of the *App signing key*, then on the Mac
+     `echo <SHA-1 without colons> | xxd -r -p | base64` and paste the result. Add the upload key's
+     SHA-1 the same way.
+4. App settings → Advanced → **Advertising accounts**: add ad account `997979802768543`. Then go
+   **Live** (App mode switch at the top).
+5. [Events Manager](https://business.facebook.com/events_manager2) → Connect data → **Web** → make a
+   pixel "Litma website" → copy its **Pixel ID**. In the pixel's settings turn **Automatic advanced
+   matching** off (Litma sends no emails or names).
+6. GitHub → Litma → Settings → Secrets and variables → Actions → **Variables** (these are public ids,
+   not secrets): `FACEBOOK_APP_ID`, `FACEBOOK_CLIENT_TOKEN`, `META_PIXEL_ID`.
+7. Push anything to `main` (or run 🚀 Deploy) for the website pixel; run Actions → 🏷️ **Release** for
+   the phone apps (`mobile-release.yml` passes the ids into the builds).
+8. Stores, before submitting that phone build:
+   - **App Store Connect → App Privacy**: add *Usage Data → Product Interaction*, purpose
+     *Third-Party Advertising* (ad measurement), not linked to the user's identity. The iPhone app
+     shows no tracking prompt and sends no advertising ID, so leave *Device ID* out and answer No to
+     tracking. Meta's SDK carries its own privacy manifest.
+   - **Play Console → App content → Data safety**: add *App activity → App interactions* and *Device
+     or other IDs* (advertising ID), shared with Meta for *Advertising or marketing*, optional
+     (the Usage statistics switch). **Advertising ID** declaration: Yes, "Analytics" and
+     "Advertising or marketing".
+9. Events Manager → the app → **Test events**: open the phone app; an *Activate App* event should
+   appear within a few minutes. Ignore the "Please upgrade SDK to 4.34" codeless-setup prompt (old
+   wording; Litma uses SDK 19 without codeless events).
+
 ## Part 11. The desktop app in the Mac App Store, Microsoft Store and Snap Store
 
 The downloads from getlitma.in stay as they are (Release → **Desktop app**). The store packages come
@@ -492,6 +535,7 @@ and in the desktop help guide.
 - [ ] Desktop store workflow moved into `.github/workflows/` (11.0)
 - [ ] Mac App Store: macOS platform added; secrets `MAS_CSC_LINK`, `MAS_CSC_KEY_PASSWORD`, `MAS_INSTALLER_CSC_LINK`, `MAS_INSTALLER_CSC_KEY_PASSWORD`, `MAS_PROVISION_PROFILE_BASE64` (11.1)
 - [ ] Microsoft Store: Partner Center app; variables `MSSTORE_IDENTITY_NAME`, `MSSTORE_PUBLISHER`, `MSSTORE_PUBLISHER_DISPLAY_NAME`; first packages uploaded by hand (11.2)
+- [ ] Meta app ads: Meta app with iOS and Android platforms, ad account added, pixel; GitHub variables `FACEBOOK_APP_ID`, `FACEBOOK_CLIENT_TOKEN`, `META_PIXEL_ID`; App Privacy and Data safety updated (10.6)
 - [ ] Snap Store: name `litma` registered; secret `SNAPCRAFT_STORE_CREDENTIALS` (11.3)
 
 ## When something goes wrong

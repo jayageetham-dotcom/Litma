@@ -94,3 +94,26 @@ README there. The marks themselves belong to their owners.
 Open-source packages (Next.js, React, Tiptap, Tailwind CSS, Electron, Flutter packages, Supabase
 clients, Lucide icons and others) keep their own licences, listed in each package
 (`node_modules/*/LICENSE`, `apps/mobile/pubspec.lock` and the Flutter licence page in the phone app).
+
+## Meta SDK (phone app ad measurement)
+
+The phone app uses the `facebook_app_events` Flutter plugin (`apps/mobile/lib/data/meta_ads.dart`),
+which brings in Meta's Facebook SDK core for iOS and Android. The plugin's NOTICE, kept as its
+Apache 2.0 licence asks:
+
+```
+facebook_app_events
+Copyright (c) Oddbit (https://oddbit.id)
+
+Developed and maintained by Oddbit (https://oddbit.id).
+Original source repository:
+https://github.com/oddbit/flutter_facebook_app_events
+
+This project is licensed under the Apache License, Version 2.0.
+```
+
+- Plugin: https://github.com/oddbit/flutter_facebook_app_events (Apache License 2.0)
+- Facebook SDK for iOS and Android: https://github.com/facebook/facebook-ios-sdk ·
+  https://github.com/facebook/facebook-android-sdk (Facebook Platform License, Meta's terms)
+- The website loads Meta's Pixel script (`connect.facebook.net`) on its public ad pages only
+  (`apps/web/src/lib/meta-pixel.ts`), under Meta's Business Tools Terms.

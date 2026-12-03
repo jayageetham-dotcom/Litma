@@ -7,6 +7,13 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-12-03: Meta app ads, SDK and Pixel (branch `meta-sdk`)
+
+- Owner wants Facebook/Instagram app install ads. Phone (iOS + Android): Meta SDK through `facebook_app_events` ^0.35.0 (SPM, no CocoaPods), `lib/data/meta_ads.dart`. Website: Meta Pixel on public ad pages only (`/`, `/download/`, `/signup/`, `/help/*`), `src/lib/meta-pixel.ts`. Desktop: nothing (Meta app ads only send people to the stores; the pixel refuses the desktop build).
+- Both follow Settings → Usage statistics (`litma:usage-stats`), so `settings.usageHint` (en + ml) now says Meta is told about installs, opens and sign-ups. Events: app activate (install/open) and CompleteRegistration (password sign-up); web PageView + CompleteRegistration. Automatic events, v19 event metadata (opening links can be sign-in links) and pixel autoConfig are off. iPhone: no ATT prompt, no IDFA; SKAdNetwork ids for Meta in Info.plist. Android: advertising ID on while statistics are on.
+- Ids are public repo **variables** `FACEBOOK_APP_ID`, `FACEBOOK_CLIENT_TOKEN`, `META_PIXEL_ID`; empty = off (safe to merge before Meta setup). Setup guide 10.6, Privacy Policy (date 3 Dec), CSP (`connect.facebook.net`, `www.facebook.com`), help `11-account.md` (settings, deleting, credits), `THIRD_PARTY_NOTICES.md`.
+- Unverified: no Flutter here (CI runs analyze/test; `pubspec.lock` is updated by `flutter pub get` in CI and should be committed from a Mac), iOS build needs Xcode 26.4+ on `macos-latest`, no real phone or live pixel test. Needs the owner's Meta setup, then a Release for the phones.
+
 ## 2026-12-02: Phone swipe shows a trash button (branch `swipe-reveal`)
 
 - Phone only (web and desktop have no swipe; they already confirm Move to trash). A swipe on a work, journal, book part or saved word now only reveals a trash button; the work is trashed after tapping it and confirming. Details in `mobile.md`. Help `01-getting-started.md` updated (website at the next deploy). Needs a phone store build.
@@ -297,6 +304,7 @@ App Store Connect app made (Apple ID 6834719757, 13+); listing and iPhone screen
 
 ## Open items
 
+- Meta ads (3 Dec): owner's Meta setup (setup guide 10.6), variables, App Privacy and Data safety answers, then a Release; check Activate App in Events Manager → Test events; commit the `pubspec.lock` from `flutter pub get`.
 - Mac App Store (30 Nov): Apple web sign-in setup (owner), recreate the reviewer account, Release, then reply to App Review and resubmit. Sign in with Apple on the website not yet tried end to end.
 - Manglish (30 Nov): the composing word shows a gap between n and j in the Gayathri journal font (its Latin j); decide whether the mark uses a Latin font. Owner to try palanaalalanja-type words online on the phone.
 - Journals (28 Nov): not yet seen in cloud mode (listing `text`, "not on this device" export box), MCP not run on Deno, no real phone, phone/web .docx not opened in Word itself (LibreOffice opens them). A journal titled in one time zone and opened in another shows its date as a real title (tester note 7). Old phone apps that shared a journal while offline are now refused by the server; later offline edits to that journal stay in that device's failed outbox (note 12). Title box stays editable while ‹ › waits for a save.

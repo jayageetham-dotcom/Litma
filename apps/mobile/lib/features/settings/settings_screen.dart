@@ -19,6 +19,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../widgets/common.dart';
 import '../../widgets/legal.dart';
 import '../../data/analytics.dart';
+import '../../data/meta_ads.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -419,6 +420,7 @@ class _UsageSwitchState extends State<_UsageSwitch> {
         onChanged: (v) {
           setState(() => _on = v);
           Analytics.setEnabled(widget.prefs, v);
+          MetaAds.setEnabled(widget.prefs, v);
         },
       );
 }

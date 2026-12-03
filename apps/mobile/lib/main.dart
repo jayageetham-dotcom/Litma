@@ -16,6 +16,7 @@ import 'data/local_db.dart';
 import 'data/offline.dart';
 import 'data/store.dart';
 import 'data/analytics.dart';
+import 'data/meta_ads.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,8 @@ Future<void> main() async {
 
   // usage statistics (switch in Settings); sends nothing outside iOS and Android
   unawaited(Analytics.start(prefs: prefs, token: auth.accessToken, english: messages['en'] ?? const {}));
+  // Meta app ads (same switch); does nothing without a Facebook App ID in the build
+  unawaited(MetaAds.start(prefs));
 
   runApp(ProviderScope(overrides: [servicesProvider.overrideWithValue(services)], child: const LitmaApp()));
 }

@@ -141,3 +141,7 @@ Behaviour fixed on the web that the Flutter app must match (the editor, offline,
 
 Send the same events as `apps/web/src/lib/analytics.ts` to the `litma-track` Edge Function (POST JSON `{ vid, sid, ctx, events }`, the writer's access token as Bearer), with `ctx.platform` = `android` or `ios`: `page_view` per screen (route path only), `click` with a label only from the app's own strings, `work_created`, `book_created`, `export`, `dictionary_lookup`, `sign_in`, `sign_up`, and `engagement` (`{ seconds }`). Honour the Settings switch. Never send writing, titles, names or search words.
 
+## Meta app ads (done: `lib/data/meta_ads.dart`)
+
+Meta's SDK (`facebook_app_events`) logs app activate (install/open) and CompleteRegistration for Facebook/Instagram install ads. Off without `--dart-define=FACEBOOK_APP_ID` (and the native ids: Android `resValue` from env, iOS `Flutter/Meta.xcconfig`, both written by `mobile-release.yml` from repo variables) and when Usage statistics is off. Auto-init, auto-logging and event metadata are off; no ATT prompt on iPhone. Setup: `docs/setup/google-and-supabase.md` 10.6.
+

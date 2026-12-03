@@ -4,6 +4,9 @@ The website, and the shared code the desktop app bundles. Cross-app summary and 
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
 
+## 2026-12-03: Meta Pixel (branch `meta-sdk`)
+- `src/lib/meta-pixel.ts` (`metaPageView` from `components/Analytics.tsx`, `metaEvent("CompleteRegistration")` in `app/signup/page.tsx`): only with `NEXT_PUBLIC_META_PIXEL_ID` (deploy.yml, variable `META_PIXEL_ID`), never desktop or local mode, only on `/`, `/download/`, `/signup/`, `/help/*`, off with the statistics switch; `autoConfig` off. CSP adds `connect.facebook.net` (script) and `www.facebook.com` (connect). Privacy Policy and help updated. Not tried with a real pixel id.
+
 ## 2026-12-02: Google Play link
 - `STORE_LINKS.android` = https://play.google.com/store/apps/details?id=in.getlitma.litma; `download.androidReq`, `download.mobileLive` reworded (en + ml); help `10-apps.md`; JSON-LD `operatingSystem` adds iOS and Android. Desktop hides download pages, so no Release needed for it.
 

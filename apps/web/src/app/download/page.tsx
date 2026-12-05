@@ -5,7 +5,7 @@ import { ArrowRight, Check, Download, Globe, RefreshCw, ShieldCheck } from "luci
 import { AndroidLogo, AppleLogo, WindowsLogo } from "@/components/icons/Brands";
 import { ColourField, LandingFooter, LandingNav } from "@/components/landing/LandingChrome";
 import { MobileNav } from "@/components/MobileNav";
-import { MacStoreButton, StoreBadge, StoreBadges } from "@/components/StoreBadges";
+import { StoreBadge, StoreBadges } from "@/components/StoreBadges";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { RELEASES_PAGE, STORE_LINKS, downloadsFor, formatSize, useInDesktopApp, usePlatform, useRelease, type Platform } from "@/lib/release";
 import { useT, type MessageKey } from "@/i18n/react";
@@ -96,7 +96,7 @@ export default function DownloadPage() {
             ) : desktopOs === "mac" && STORE_LINKS.mac ? (
               // Mac: the Mac App Store copy first (installs in one click, the store updates it), the .dmg right under it
               <>
-                <MacStoreButton big />
+                <StoreBadge store="mac" height={56} />
                 <p className="text-sm text-muted">{t("download.macStoreHint")}</p>
                 {links.mac && (
                   <a href={links.mac} onClick={() => !links.viaGithub && start("mac")} className="inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4 hover:no-underline">
@@ -175,7 +175,7 @@ export default function DownloadPage() {
                 action={
                   STORE_LINKS.mac || links.mac ? (
                     <div className="flex flex-col gap-2.5">
-                      <MacStoreButton />
+                      <StoreBadge store="mac" height={44} className="self-start" />
                       {links.mac && (
                         <a
                           href={links.mac}

@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { APP_STORE_BADGE, GOOGLE_PLAY_BADGE, MS_STORE_BADGE, STORE_LINKS } from "@/lib/release";
 import { useT } from "@/i18n/react";
-import { AppleLogo } from "@/components/icons/Brands";
 
 /**
  * The stores' own badges, shown exactly as Apple, Google and Microsoft serve them (never redrawn,
@@ -10,11 +9,13 @@ import { AppleLogo } from "@/components/icons/Brands";
  * without one it opens `fallback` (the home page sends visitors to /download/), or is shown unlinked
  * with "Coming soon" under it.
  */
-type Store = "ios" | "android" | "windows";
+type Store = "ios" | "mac" | "android" | "windows";
 const BADGE: Record<Store, { src: string; ratio: number; pad: number; alt: "download.appStoreAlt" | "download.playAlt" | "download.msStore"; track: string }> = {
   // ratio = width / height of the visible badge; pad = height of the image file / height of the visible badge
   // (Google's PNG carries Google's own clear space around the badge, so it is drawn larger to match)
   ios: { src: APP_STORE_BADGE, ratio: 120 / 40, pad: 1, alt: "download.appStoreAlt", track: "App Store" },
+  // the Mac app is on the same App Store listing, so it uses the same Apple badge (owner, 5 Dec 2026)
+  mac: { src: APP_STORE_BADGE, ratio: 120 / 40, pad: 1, alt: "download.appStoreAlt", track: "Mac App Store" },
   android: { src: GOOGLE_PLAY_BADGE, ratio: 564 / 168, pad: 250 / 168, alt: "download.playAlt", track: "Google Play" },
   windows: { src: MS_STORE_BADGE, ratio: 161 / 44, pad: 1, alt: "download.msStore", track: "Microsoft Store" },
 };
@@ -53,16 +54,3 @@ export function StoreBadges({ only, className = "", height = 44 }: { only?: "ios
   );
 }
 
-/**
- * Mac App Store link. Apple's own "Download on the Mac App Store" badge file is not in public/brands yet,
- * so this is a plain button with the Apple mark (never a redrawn badge). Swap it for the badge file once added.
- */
-export function MacStoreButton({ className = "", big = false }: { className?: string; big?: boolean }) {
-  const t = useT();
-  if (!STORE_LINKS.mac) return null;
-  return (
-    <a href={STORE_LINKS.mac} target="_blank" rel="noreferrer" data-track="Mac App Store" className={`btn btn-primary ${big ? "!px-8 !py-4 !text-lg" : "w-full justify-center !py-3 hover:!bg-surface hover:!text-ink"} ${className}`}>
-      <AppleLogo size={big ? 22 : 18} onDark /> {t(big ? "download.macStore" : "download.macStoreShort")}
-    </a>
-  );
-}

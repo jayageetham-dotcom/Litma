@@ -9,8 +9,8 @@ the code, and what is still unverified.
 
 ## 2026-12-05: Mac on the Mac App Store
 
-- The macOS app was approved on 5 Dec (https://apps.apple.com/in/app/litma-malayalam-writing/id6834719757?platform=mac). `STORE_LINKS.mac` = `https://apps.apple.com/app/id6834719757?platform=mac` (country-neutral). On a Mac, `/download/` leads with **Get it on the Mac App Store** (hint `download.macStoreHint`) and the `.dmg` under it (`download.dmgDirect`), like Windows with the Microsoft Store; the Mac card shows the store button with the `.dmg` as an outline button; the home/desk download rows send Mac to the store (`download.macStoreRowHint`). `download.macReq` mentions both. New strings en + ml, phone copy refreshed. Help `10-apps.md#desktop`, README, CLAUDE.md.
-- Apple's "Download on the Mac App Store" badge file couldn't be fetched from the cloud (Apple's marketing tools host is blocked), so `MacStoreButton` (`components/StoreBadges.tsx`) is a plain button with the Apple mark, never a redrawn badge. Open item: add Apple's badge to `public/brands/` (source in its README) and draw it with `StoreBadge`.
+- The macOS app was approved on 5 Dec (https://apps.apple.com/in/app/litma-malayalam-writing/id6834719757?platform=mac). `STORE_LINKS.mac` = `https://apps.apple.com/app/id6834719757?platform=mac` (country-neutral). On a Mac, `/download/` leads with the App Store badge (hint `download.macStoreHint`) and the `.dmg` under it (`download.dmgDirect`), like Windows with the Microsoft Store; the Mac card shows the badge with the `.dmg` as an outline button; the home/desk download rows send Mac to the store (`download.macStoreRowHint`). `download.macReq` mentions both. New strings en + ml, phone copy refreshed. Help `10-apps.md#desktop`, README, CLAUDE.md.
+- The Mac rows use the same Apple "Download on the App Store" badge as the iPhone (`StoreBadge store="mac"`, owner's choice), since it is the same App Store listing.
 - `latest.json` unchanged (store copies never read it). Website only via deploy; no app build needed (the desktop app hides download pages).
 
 ## 2026-12-02: Phone swipe shows a trash button (branch `swipe-reveal`)
@@ -303,7 +303,7 @@ App Store Connect app made (Apple ID 6834719757, 13+); listing and iPhone screen
 
 ## Open items
 
-- Mac App Store: approved 5 Dec, linked on the website. Add Apple's own Mac App Store badge file to `public/brands/` (replaces the plain `MacStoreButton`). Sign in with Apple on the website still needs the owner's Apple web setup and an end-to-end try.
+- Mac App Store: approved 5 Dec, linked on the website. Sign in with Apple on the website still needs the owner's Apple web setup and an end-to-end try.
 - Manglish (30 Nov): the composing word shows a gap between n and j in the Gayathri journal font (its Latin j); decide whether the mark uses a Latin font. Owner to try palanaalalanja-type words online on the phone.
 - Journals (28 Nov): not yet seen in cloud mode (listing `text`, "not on this device" export box), MCP not run on Deno, no real phone, phone/web .docx not opened in Word itself (LibreOffice opens them). A journal titled in one time zone and opened in another shows its date as a real title (tester note 7). Old phone apps that shared a journal while offline are now refused by the server; later offline edits to that journal stay in that device's failed outbox (note 12). Title box stays editable while ‹ › waits for a save.
 - Keyboard: Android and iOS projects in `apps/keyboard` (Swift/Kotlin Manglish ranker ports with the shared vector tests), handwriting prototype (ML Kit Malayalam model: availability, quality, iOS keyboard memory), `keyboard-release.yml` for store builds, bundle ids.

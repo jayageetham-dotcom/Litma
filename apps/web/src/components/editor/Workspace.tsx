@@ -830,6 +830,8 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
     hideKeyboard();
     openPanel(id);
   };
+  // the phone selection bar put away after Copy, for this selection only (owner, 5 Dec)
+  const [barPutAway, setBarPutAway] = useState("");
   const clearSelection = () => {
     if (!editor) return;
     const { to } = editor.state.selection;
@@ -837,7 +839,8 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
   };
   // phones while writing: the keyboard accessory strip is on screen and carries the Manglish suggestions
   const keyboardStrip = phone && !focus && editing;
-  const showSelectionBar = phone && !focus && !!editor && !editor.state.selection.empty && !panel && !phoneSheet && !storyOpen;
+  const selKey = editor ? `${editor.state.selection.from}-${editor.state.selection.to}` : "";
+  const showSelectionBar = phone && !focus && !!editor && !editor.state.selection.empty && !panel && !phoneSheet && !storyOpen && barPutAway !== selKey;
 
   return (
     <div className={`flex h-dvh flex-col ${focus ? "focus-shell" : ""}`}>
@@ -1315,7 +1318,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
       {/* ── Phone: keyboard accessory while writing, tab bar otherwise ── */}
       {phone && !focus && editor && (editing ? (
         <div className={kb ? "fixed inset-x-0 z-40" : ""} style={kb ? { bottom: kb } : undefined}>
-          {showSelectionBar && <MobileSelectionBar editor={editor} onLookUp={() => openWithSelection("dict")} onAskAI={() => openWithSelection("ai")} onClear={clearSelection} />}
+          {showSelectionBar && <MobileSelectionBar editor={editor} onLookUp={() => openWithSelection("dict")} onAskAI={() => openWithSelection("ai")} onClear={clearSelection} onCopied={() => setBarPutAway(selKey)} />}
           <MobileFormatStrip
             editor={editor}
             template={template}
@@ -1336,7 +1339,7 @@ export function Workspace({ initial }: { initial: LitmaDoc }) {
         <div className="relative z-20">
         {showSelectionBar && (
           <div className="absolute inset-x-0 bottom-full">
-            <MobileSelectionBar editor={editor} onLookUp={() => openWithSelection("dict")} onAskAI={() => openWithSelection("ai")} onClear={clearSelection} />
+            <MobileSelectionBar editor={editor} onLookUp={() => openWithSelection("dict")} onAskAI={() => openWithSelection("ai")} onClear={clearSelection} onCopied={() => setBarPutAway(selKey)} />
           </div>
         )}
         <nav className="no-print safe-bottom grid grid-cols-5 border-t border-line bg-paper" aria-label={t("app.chrome.writingTools")}>

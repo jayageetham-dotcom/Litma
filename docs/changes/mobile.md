@@ -3,6 +3,9 @@
 Reaches writers only through store builds. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-12-05: Selection bar steps aside after Copy, Cut, Paste, Delete
+- `lib/editor/selection_layer.dart`: `_barHidden` (set by `_hideBar()` at the start of Copy, Cut, Paste, Delete); the selection and handles stay; the bar returns for a new selection (key change in `_settle`) or a tap on the highlighted text (opaque `GestureDetector` over each highlight rect while hidden). Bold/Italic/Select all keep it, as iOS's format menu does. Tests in `test/selection_test.dart` (bar buttons test extended; new "after Copy the bar is gone" test). Not run (Flutter couldn't be downloaded in the session); needs Mobile app checks and a store build.
+
 ## 2026-12-05: Compound Manglish words, Journals loading, card edited time
 - `lib/core/manglish_rank.dart` port of the compound reading (`spellOut`, `compound`, `isKnown`), `config.dart` uses `isKnown` for the online merge; `desk_screen.dart` journals skeleton while loading; `journals_view.dart` `journalEditedWhen` + right-aligned row; tests `manglish_rank_test.dart` (`__compound__`), `journal_widgets_test.dart` (Edited 30 min ago at the right). Not run locally; needs Mobile app checks and a store build.
 

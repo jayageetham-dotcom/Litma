@@ -1,6 +1,6 @@
 # Litma · ലിറ്റ്മ
 
-A Malayalam writing desk for notes, novels, short stories, poems, screenplays, features, essays, plays, lyrics and journals, on real A4 pages, typed in **Manglish**, **Malayalam** or English, even offline. On the web, as a desktop app for macOS and Windows (a Linux AppImage is still built but not offered on the website for now), and as a phone app for iPhone ([App Store](https://apps.apple.com/app/id6834719757)) and Android ([Google Play](https://play.google.com/store/apps/details?id=in.getlitma.litma)). Downloads: https://getlitma.in/download/
+A Malayalam writing desk for notes, novels, short stories, poems, screenplays, features, essays, plays, lyrics and journals, on real A4 pages, typed in **Manglish**, **Malayalam** or English, even offline. On the web, as a desktop app for macOS ([Mac App Store](https://apps.apple.com/app/id6834719757?platform=mac)) and Windows ([Microsoft Store](https://apps.microsoft.com/detail/9NKP5NXGX0J2)) (a Linux AppImage is still built but not offered on the website for now), and as a phone app for iPhone ([App Store](https://apps.apple.com/app/id6834719757)) and Android ([Google Play](https://play.google.com/store/apps/details?id=in.getlitma.litma)). Downloads: https://getlitma.in/download/
 
 **Live:** https://getlitma.in · **MCP:** https://getlitma.in/mcp
 

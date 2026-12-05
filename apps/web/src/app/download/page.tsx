@@ -93,6 +93,18 @@ export default function DownloadPage() {
                   </a>
                 )}
               </>
+            ) : desktopOs === "mac" && STORE_LINKS.mac ? (
+              // Mac: the Mac App Store copy first (installs in one click, the store updates it), the .dmg right under it
+              <>
+                <StoreBadge store="mac" height={56} />
+                <p className="text-sm text-muted">{t("download.macStoreHint")}</p>
+                {links.mac && (
+                  <a href={links.mac} onClick={() => !links.viaGithub && start("mac")} className="inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4 hover:no-underline">
+                    <Download size={15} aria-hidden /> {t("download.dmgDirect")}
+                    {!links.viaGithub && formatSize(label.mac.size) && ` · ${formatSize(label.mac.size)}`}
+                  </a>
+                )}
+              </>
             ) : desktopOs ? (
               links[desktopOs] ? (
                 <>
@@ -160,7 +172,22 @@ export default function DownloadPage() {
                 detail={t("download.macReq")}
                 current={platform === "mac"}
                 loading={release === undefined}
-                action={links.mac ? <a href={links.mac} onClick={() => !links.viaGithub && start("mac")} className="btn btn-primary w-full justify-center !py-3 hover:!bg-surface hover:!text-ink"><Download size={16} aria-hidden /> {t("download.dmg")}</a> : null}
+                action={
+                  STORE_LINKS.mac || links.mac ? (
+                    <div className="flex flex-col gap-2.5">
+                      <StoreBadge store="mac" height={44} className="self-start" />
+                      {links.mac && (
+                        <a
+                          href={links.mac}
+                          onClick={() => !links.viaGithub && start("mac")}
+                          className={`btn w-full justify-center !py-3 ${STORE_LINKS.mac ? "btn-outline bg-surface/70 hover:!bg-surface" : "btn-primary hover:!bg-surface hover:!text-ink"}`}
+                        >
+                          <Download size={16} aria-hidden /> {t("download.dmg")}
+                        </a>
+                      )}
+                    </div>
+                  ) : null
+                }
                 youLabel={t("download.yourDevice")}
                 soon={t("download.soon")}
               />

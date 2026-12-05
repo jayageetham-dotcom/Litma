@@ -18,7 +18,7 @@ The desktop app is Litma in its own window, with its own icon in the Dock or tas
 1. Go to **getlitma.in/download**. The page picks your computer's version for you.
 2. Choose the download button.
 3. Install it:
-   - **Mac:** open the `.dmg` file and drag **Litma** into **Applications**. The first time, if your Mac asks, choose **Open**.
+   - **Mac:** choose **Download on the App Store** and then **Get** in the [Mac App Store](https://apps.apple.com/app/id6834719757?platform=mac). The App Store keeps Litma up to date. You can also download the `.dmg` directly from the same page: open it and drag **Litma** into **Applications**. The first time, if your Mac asks, choose **Open**.
    - **Windows:** choose **Get it from Microsoft** and then **Get** in the Microsoft Store. Litma installs without a warning and the Store keeps it up to date. You can also download the `.exe` installer directly from the same page; if Windows SmartScreen appears for it, choose **More info → Run anyway**.
 4. Open Litma and sign in with the same account.
 

@@ -1,0 +1,28 @@
+# One-off for the meta-sdk branch: refresh apps/mobile/pubspec.lock with flutter pub get, commit it
+# and delete this file in the same commit (cloud sessions can't reach pub.dev).
+name: Refresh pubspec.lock (one-off)
+on:
+  push:
+    branches: [meta-sdk]
+    paths: [.github/workflows/tmp-pub-lock.yml]
+permissions:
+  contents: write
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: meta-sdk
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+        working-directory: apps/mobile
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/tmp-pub-lock.yml
+          git add apps/mobile/pubspec.lock
+          git commit -m "Refresh pubspec.lock for facebook_app_events"
+          git push origin HEAD:meta-sdk

@@ -177,10 +177,11 @@ void main() {
     final s = await openEditor(t);
     await selectInLine(t, s, s.lines[2], wordFrom, wordTo);
     expect(s.hasSpan, isTrue);
-    await t.tapAt(lineRect(t, s, s.lines[5]).center);
+    // a line well clear of the bar (near the top the bar sits under the selection, over the next few lines)
+    await t.tapAt(lineRect(t, s, s.lines[7]).center);
     await frames(t);
     expect(s.hasSpan, isFalse);
-    expect(identical(s.focused, s.lines[5]), isTrue);
+    expect(identical(s.focused, s.lines[7]), isTrue);
     expect(barButton('Copy'), findsNothing);
     await closeEditor(t);
   });

@@ -72,6 +72,9 @@ class EditorSession extends ChangeNotifier {
   /// Styles text marks; set by the editor screen from the theme.
   MarkStyler styler = (m, b) => b;
 
+  /// Screen text size relative to print (phone size × pinch zoom); set by the editor's page.
+  double textScale = 1;
+
   /// Set by the editor screen: scroll a line into view and put the cursor there (Contents, Find).
   void Function(TextBlock line)? reveal;
 

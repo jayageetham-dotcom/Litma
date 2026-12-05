@@ -265,6 +265,12 @@ void main() {
     await tapBar(t, barButton('Copy'));
     expect(clip, 'word3x');
     expect(s.hasSpan, isTrue, reason: 'Copy keeps the selection');
+    // owner, 5 Dec: the bar steps aside after Copy, as in other apps; a tap on the selection brings it back
+    expect(barButton('Copy'), findsNothing, reason: 'the bar goes after Copy');
+    await t.tapAt(charAt(s, line, wordFrom + 2));
+    await frames(t);
+    expect(s.hasSpan, isTrue, reason: 'the tap on the selected text keeps it');
+    expect(barButton('Copy'), findsOneWidget, reason: 'and brings the bar back');
     await tapBar(t, find.descendant(of: find.byType(SelectionLayer), matching: find.byIcon(LucideIcons.bold)));
     expect(line.marks.sublist(wordFrom, wordTo).every((m) => m.has('bold')), isTrue);
     // Bold ends a one-line selection (a separate test below): select the word again for Cut
@@ -272,13 +278,28 @@ void main() {
     await tapBar(t, barButton('Cut'));
     expect(line.text, 'line 3  end');
     expect(s.hasSpan, isFalse);
+    expect(barButton('Copy'), findsNothing, reason: 'no bar left after Cut');
     // Paste over a new selection
     await selectInLine(t, s, s.lines[1], 0, 4);
     await tapBar(t, barButton('Paste'));
     expect(s.lines[1].text, 'word3x 1 word1x end');
+    expect(barButton('Copy'), findsNothing, reason: 'no bar left after Paste');
     await selectInLine(t, s, s.lines[2], 0, 5);
     await tapBar(t, barButton('Delete'));
     expect(s.lines[2].text, '2 word2x end');
+    expect(barButton('Copy'), findsNothing, reason: 'no bar left after Delete');
+    await closeEditor(t);
+  });
+
+  testWidgets('owner, 5 Dec: after Copy the bar is gone; a new selection brings it back', (t) async {
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async => null);
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final s = await openEditor(t);
+    await selectInLine(t, s, s.lines[3], wordFrom, wordTo);
+    await tapBar(t, barButton('Copy'));
+    expect(barButton('Copy'), findsNothing);
+    await selectInLine(t, s, s.lines[5], wordFrom, wordTo);
+    expect(barButton('Copy'), findsOneWidget);
     await closeEditor(t);
   });
 

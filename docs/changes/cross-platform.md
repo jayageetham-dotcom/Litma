@@ -7,6 +7,9 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-12-05: Same gap above the tabs (owner, iPhone screenshots of the website)
+- Website only (the phone app already had one padding for every tab): see `web.md`. 32 px on phones, 40 px on computers, on Works, Books, Journals and Dictionary.
+
 ## 2026-12-05: Writing a little smaller on phones, pinch to zoom (owner: "a little big", "don't make it too tight")
 - Phones show 12 pt as 15 px (was 16) with lines 8% closer (1.75 → about 1.6); print, PDFs and the work's settings don't change. Two-finger pinch zooms the writing 70–180% per device (phone app and the website's phone sheet). Phone pages grow/shrink with it so a phone page still holds about a printed page. See `mobile.md`, `web.md`. Unverified: flutter test, real phones.
 

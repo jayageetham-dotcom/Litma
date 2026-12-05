@@ -9,11 +9,13 @@ import { useT } from "@/i18n/react";
  * without one it opens `fallback` (the home page sends visitors to /download/), or is shown unlinked
  * with "Coming soon" under it.
  */
-type Store = "ios" | "android" | "windows";
+type Store = "ios" | "mac" | "android" | "windows";
 const BADGE: Record<Store, { src: string; ratio: number; pad: number; alt: "download.appStoreAlt" | "download.playAlt" | "download.msStore"; track: string }> = {
   // ratio = width / height of the visible badge; pad = height of the image file / height of the visible badge
   // (Google's PNG carries Google's own clear space around the badge, so it is drawn larger to match)
   ios: { src: APP_STORE_BADGE, ratio: 120 / 40, pad: 1, alt: "download.appStoreAlt", track: "App Store" },
+  // the Mac app is on the same App Store listing, so it uses the same Apple badge (owner, 5 Dec 2026)
+  mac: { src: APP_STORE_BADGE, ratio: 120 / 40, pad: 1, alt: "download.appStoreAlt", track: "Mac App Store" },
   android: { src: GOOGLE_PLAY_BADGE, ratio: 564 / 168, pad: 250 / 168, alt: "download.playAlt", track: "Google Play" },
   windows: { src: MS_STORE_BADGE, ratio: 161 / 44, pad: 1, alt: "download.msStore", track: "Microsoft Store" },
 };
@@ -51,3 +53,4 @@ export function StoreBadges({ only, className = "", height = 44 }: { only?: "ios
     </div>
   );
 }
+

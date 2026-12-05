@@ -7,6 +7,12 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-12-05: Mac on the Mac App Store
+
+- The macOS app was approved on 5 Dec (https://apps.apple.com/in/app/litma-malayalam-writing/id6834719757?platform=mac). `STORE_LINKS.mac` = `https://apps.apple.com/app/id6834719757?platform=mac` (country-neutral). On a Mac, `/download/` leads with the App Store badge (hint `download.macStoreHint`) and the `.dmg` under it (`download.dmgDirect`), like Windows with the Microsoft Store; the Mac card shows the badge with the `.dmg` as an outline button; the home/desk download rows send Mac to the store (`download.macStoreRowHint`). `download.macReq` mentions both. New strings en + ml, phone copy refreshed. Help `10-apps.md#desktop`, README, CLAUDE.md.
+- The Mac rows use the same Apple "Download on the App Store" badge as the iPhone (`StoreBadge store="mac"`, owner's choice), since it is the same App Store listing.
+- `latest.json` unchanged (store copies never read it). Website only via deploy; no app build needed (the desktop app hides download pages).
+
 ## 2026-12-03: Meta app ads, SDK and Pixel (branch `meta-sdk`)
 
 - Owner wants Facebook/Instagram app install ads. Phone (iOS + Android): Meta SDK through `facebook_app_events` ^0.35.0 (SPM, no CocoaPods), `lib/data/meta_ads.dart`. Website: Meta Pixel on public ad pages only (`/`, `/download/`, `/signup/`, `/help/*`), `src/lib/meta-pixel.ts`. Desktop: nothing (Meta app ads only send people to the stores; the pixel refuses the desktop build).
@@ -305,7 +311,7 @@ App Store Connect app made (Apple ID 6834719757, 13+); listing and iPhone screen
 ## Open items
 
 - Meta ads (3 Dec): owner's Meta setup (setup guide 10.6), variables, App Privacy and Data safety answers, then a Release; check Activate App in Events Manager → Test events; commit the `pubspec.lock` from `flutter pub get`.
-- Mac App Store (30 Nov): Apple web sign-in setup (owner), recreate the reviewer account, Release, then reply to App Review and resubmit. Sign in with Apple on the website not yet tried end to end.
+- Mac App Store: approved 5 Dec, linked on the website. Sign in with Apple on the website still needs the owner's Apple web setup and an end-to-end try.
 - Manglish (30 Nov): the composing word shows a gap between n and j in the Gayathri journal font (its Latin j); decide whether the mark uses a Latin font. Owner to try palanaalalanja-type words online on the phone.
 - Journals (28 Nov): not yet seen in cloud mode (listing `text`, "not on this device" export box), MCP not run on Deno, no real phone, phone/web .docx not opened in Word itself (LibreOffice opens them). A journal titled in one time zone and opened in another shows its date as a real title (tester note 7). Old phone apps that shared a journal while offline are now refused by the server; later offline edits to that journal stay in that device's failed outbox (note 12). Title box stays editable while ‹ › waits for a save.
 - Keyboard: Android and iOS projects in `apps/keyboard` (Swift/Kotlin Manglish ranker ports with the shared vector tests), handwriting prototype (ML Kit Malayalam model: availability, quality, iOS keyboard memory), `keyboard-release.yml` for store builds, bundle ids.

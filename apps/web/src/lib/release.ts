@@ -6,10 +6,12 @@ import "@/lib/desktop";
 /** Public repository whose GitHub Releases hold the installers (see apps/desktop/README.md → Publishing). */
 export const RELEASES_REPO = "jayageetham-dotcom/litma-releases";
 export const RELEASES_PAGE = `https://github.com/${RELEASES_REPO}/releases`;
-/** Store links. A null one shows as "Coming soon" (phones) or is left out (Windows). iPhone/iPad and Windows are live (Nov 2026), Android on Google Play (Dec 2026). */
+/** Store links. A null one shows as "Coming soon" (phones) or is left out (Windows). iPhone/iPad and Windows are live (Nov 2026), Android on Google Play and Mac on the Mac App Store (Dec 2026). */
 export const STORE_LINKS = {
   /** App Store listing (Apple ID 6834719757; this address opens the visitor's own country's store) */
   ios: "https://apps.apple.com/app/id6834719757" as string | null,
+  /** Mac App Store listing (same Apple ID 6834719757 as the phone app, live 5 Dec 2026); platform=mac shows the Mac listing on any device */
+  mac: "https://apps.apple.com/app/id6834719757?platform=mac" as string | null,
   /** Google Play listing (package in.getlitma.litma, live Dec 2026) */
   android: "https://play.google.com/store/apps/details?id=in.getlitma.litma" as string | null,
   /** Microsoft Store listing (Partner Center product "Litma", Store ID 9NKP5NXGX0J2); mode=direct opens the Store app */

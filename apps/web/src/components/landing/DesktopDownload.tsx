@@ -19,7 +19,10 @@ export function DesktopDownload({ variant = "section" }: { variant?: "section" |
   if (inApp) return null;
   const links = downloadsFor(release);
   const items = [
-    { id: "mac" as const, icon: AppleLogo, label: t("download.mac"), hint: t("download.macHint"), href: links.mac },
+    // Mac: the Mac App Store copy first (live Dec 2026), the .dmg until a store link exists
+    STORE_LINKS.mac
+      ? { id: "mac" as const, icon: AppleLogo, label: t("download.mac"), hint: t("download.macStoreRowHint"), href: STORE_LINKS.mac as string | null | undefined }
+      : { id: "mac" as const, icon: AppleLogo, label: t("download.mac"), hint: t("download.macHint"), href: links.mac },
     // Windows: Litma is in the Microsoft Store, so there is always somewhere to get it (never "on its way")
     links.win
       ? { id: "win" as const, icon: WindowsLogo, label: t("download.windows"), hint: t("download.windowsHint"), href: links.win as string | null | undefined }

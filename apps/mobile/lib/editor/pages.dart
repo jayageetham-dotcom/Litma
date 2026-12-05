@@ -22,14 +22,17 @@ const pageBottom = 28.0;
 /// Height of the writing on one phone page. Text shows at its print size (12 pt = 16 px) on a
 /// narrower sheet, so a phone page is as tall as it takes to hold the same text as a printed page
 /// of the work's paper and margins: phone page n is about printed page n.
-double phonePageHeight(Map<String, dynamic> settings, double width) {
+///
+/// Text shown smaller or larger on screen ([textScale], [lineScale]) fits more or less on a phone
+/// page, so the page grows or shrinks with it and still holds about one printed page.
+double phonePageHeight(Map<String, dynamic> settings, double width, {double textScale = 1, double lineScale = 1}) {
   final (pw, ph) = paperMm[settings['pageSize']] ?? paperMm['A4']!;
   final m = (settings['margins'] as Map?) ?? const {};
   double mm(String k) => (m[k] as num?)?.toDouble() ?? 25;
   final printW = (pw - mm('left') - mm('right')) * _pxPerMm;
   final printH = (ph - mm('top') - mm('bottom')) * _pxPerMm;
   if (width <= 0 || printW <= 0 || printH <= 0) return 900;
-  return math.max(printH * printW / width, 320.0);
+  return math.max(printH * printW / width * textScale * textScale * lineScale, 320.0);
 }
 
 /// Where the pages break.

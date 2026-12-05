@@ -54,16 +54,21 @@ class BlockLook {
 
 /// Page metrics for a work, from its settings (font, size in pt, line height).
 class PageLook {
-  PageLook({required this.kind, required this.settings, required this.t});
+  PageLook({required this.kind, required this.settings, required this.t, this.textScale = 1, this.lineScale = 1});
   final DocKind kind;
   final Json settings;
   final LitmaTokens t;
 
+  /// Screen-only sizes (`text_zoom.dart`): the phone's smaller text and pinch zoom, and its
+  /// slightly closer lines. Print and PDFs never use them.
+  final double textScale;
+  final double lineScale;
+
   String get family => LitmaFonts.document(settings['font'] as String?);
 
   /// The writer's point size at full size on screen (12 pt = 16 px, as on the web).
-  double get fontSize => ((settings['fontSize'] as num?)?.toDouble() ?? 12) * 4 / 3;
-  double get lineHeight => (settings['lineHeight'] as num?)?.toDouble() ?? 1.75;
+  double get fontSize => ((settings['fontSize'] as num?)?.toDouble() ?? 12) * 4 / 3 * textScale;
+  double get lineHeight => ((settings['lineHeight'] as num?)?.toDouble() ?? 1.75) * lineScale;
 
   /// Ink on the paper: black on white, like the web's --paper.
   Color get ink => t.ink;
@@ -246,7 +251,7 @@ BlockLook lookFor(TextBlock b, PageLook page, Counters n, {Block? previous, bool
 }
 
 /// Draw text marks: bold, italic, underline, strike, colour, highlight, size, super/subscript.
-TextStyle markStyle(MarkSet marks, TextStyle base, {required bool dark, required LitmaTokens t}) {
+TextStyle markStyle(MarkSet marks, TextStyle base, {required bool dark, required LitmaTokens t, double textScale = 1}) {
   if (marks.marks.isEmpty) return base;
   var s = base;
   final deco = <TextDecoration>[];
@@ -276,7 +281,7 @@ TextStyle markStyle(MarkSet marks, TextStyle base, {required bool dark, required
         if (c != null) s = s.copyWith(color: dark ? _lighten(c) : c);
         final size = a['fontSize'] as String?;
         final pt = size == null ? null : double.tryParse(size.replaceAll('pt', ''));
-        if (pt != null) s = s.copyWith(fontSize: pt * 4 / 3);
+        if (pt != null) s = s.copyWith(fontSize: pt * 4 / 3 * textScale);
         if (a['fontWeight'] == '400') s = s.copyWith(fontWeight: FontWeight.w400);
     }
   }

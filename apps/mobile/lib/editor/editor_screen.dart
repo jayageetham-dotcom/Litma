@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/providers.dart';
 import '../core/config.dart';
@@ -30,6 +31,7 @@ import 'saver.dart';
 import 'selection_layer.dart';
 import 'session.dart';
 import 'suggestion_rows.dart';
+import 'text_zoom.dart';
 import 'tools.dart';
 import 'work_tools.dart';
 import 'writing_aids.dart';
@@ -332,7 +334,7 @@ class _EditorState extends ConsumerState<_Editor> {
     final c = context.c;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final writing = keyboard && s.focused != null;
-    s.styler = (m, b) => markStyle(m, b, dark: context.isDark, t: c);
+    s.styler = (m, b) => markStyle(m, b, dark: context.isDark, t: c, textScale: s.textScale);
     final journal = s.kind == DocKind.diary;
     // journals: ‹ › take two places in the bar, so it keeps fewer buttons (Find and Read move to ⋮,
     // and below 360 px the tools too) and the title keeps room
@@ -408,7 +410,7 @@ class _EditorState extends ConsumerState<_Editor> {
         ),
         body: Column(
           children: [
-            Expanded(child: _Page(session: s, controller: _scroll)),
+            Expanded(child: _Page(session: s, controller: _scroll, prefs: ref.read(servicesProvider).prefs)),
             AnimatedSwitcher(
               duration: Motion.of(context, Motion.medium),
               switchInCurve: Motion.emphasizedDecelerate,
@@ -570,9 +572,10 @@ Color kindDot(BuildContext context, DocKind k) => _kindDot(context, k);
 /// The writing as pages (`pages.dart`): measured lines flow onto pages of the work's paper size,
 /// with a quiet gap and a small + between two pages.
 class _Page extends StatefulWidget {
-  const _Page({required this.session, required this.controller});
+  const _Page({required this.session, required this.controller, this.prefs});
   final EditorSession session;
   final ScrollController controller;
+  final SharedPreferences? prefs;
 
   @override
   State<_Page> createState() => _PageState();
@@ -583,6 +586,47 @@ class _PageState extends State<_Page> {
   final _heights = Map<Object, double>.identity();
   static const _notesKey = 'endnotes';
   var _relayout = false;
+
+  // ── pinch to zoom the writing (this device only; print and PDFs keep the work's own size) ──
+  // Raw pointers, not a gesture recogniser, so one-finger scrolling, taps and long presses on the
+  // lines work exactly as before; two fingers moving apart or together change the zoom.
+  late double _zoom = widget.prefs?.getDouble(editorZoomKey) ?? 1.0;
+  final _fingers = <int, Offset>{};
+  double? _pinchFrom;
+  double _zoomFrom = 1;
+  bool get _pinching => _pinchFrom != null;
+
+  double get _fingerSpan {
+    final p = _fingers.values.take(2).toList();
+    return (p[0] - p[1]).distance;
+  }
+
+  void _fingerDown(PointerDownEvent e) {
+    _fingers[e.pointer] = e.position;
+    if (_fingers.length == 2) {
+      setState(() {
+        _pinchFrom = _fingerSpan;
+        _zoomFrom = _zoom;
+      });
+    }
+  }
+
+  void _fingerMove(PointerMoveEvent e) {
+    if (!_fingers.containsKey(e.pointer)) return;
+    _fingers[e.pointer] = e.position;
+    final from = _pinchFrom;
+    if (from == null || from <= 0 || _fingers.length < 2) return;
+    final z = clampZoom(_zoomFrom * _fingerSpan / from);
+    if ((z - _zoom).abs() >= 0.01) setState(() => _zoom = z);
+  }
+
+  void _fingerUp(PointerEvent e) {
+    _fingers.remove(e.pointer);
+    if (_fingers.length < 2 && _pinching) {
+      setState(() => _pinchFrom = null);
+      widget.prefs?.setDouble(editorZoomKey, _zoom);
+    }
+  }
 
   void _measured(Object key, double h) {
     final old = _heights[key];
@@ -615,7 +659,9 @@ class _PageState extends State<_Page> {
   Widget build(BuildContext context) {
     final session = widget.session;
     final c = context.c;
-    final page = PageLook(kind: session.kind, settings: session.settings, t: c);
+    final textScale = screenTextScale(context, _zoom), lineScale = screenLineScale(context);
+    session.textScale = textScale;
+    final page = PageLook(kind: session.kind, settings: session.settings, t: c, textScale: textScale, lineScale: lineScale);
     final looks = computeLooks(session.document, page);
     final blocks = session.document.blocks;
     final pad = pagePadding(context);
@@ -646,7 +692,7 @@ class _PageState extends State<_Page> {
       child: LayoutBuilder(builder: (context, box) {
         final sheet = wide && box.maxWidth > 760 ? 760.0 : box.maxWidth;
         final width = sheet - pad.horizontal;
-        final pageHeight = phonePageHeight(session.settings, width);
+        final pageHeight = phonePageHeight(session.settings, width, textScale: textScale, lineScale: lineScale);
         final items = blocks.length + (notes.isEmpty ? 0 : 1);
         final heights = <double>[];
         final breaks = <bool>[];
@@ -670,6 +716,8 @@ class _PageState extends State<_Page> {
           onTapUp: (d) => tapPaper(session, d.globalPosition),
           child: ListView.builder(
             controller: widget.controller,
+            // two fingers on the page zoom; the page holds still meanwhile
+            physics: _pinching ? const NeverScrollableScrollPhysics() : null,
             scrollCacheExtent: const ScrollCacheExtent.pixels(2400),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
             padding: EdgeInsets.only(top: wide ? 24 : 0, bottom: 140),
@@ -713,7 +761,34 @@ class _PageState extends State<_Page> {
           ),
         );
         // the selection over many lines (highlight, handles, bar) is drawn above the page
-        final withSelection = Stack(children: [list, Positioned.fill(child: SelectionLayer(session: session, scroll: widget.controller))]);
+        final withSelection = Listener(
+          onPointerDown: _fingerDown,
+          onPointerMove: _fingerMove,
+          onPointerUp: _fingerUp,
+          onPointerCancel: _fingerUp,
+          child: Stack(children: [
+            list,
+            Positioned.fill(child: SelectionLayer(session: session, scroll: widget.controller)),
+            // the size while pinching (100% is the usual size on this screen)
+            if (_pinching)
+              Positioned(
+                top: 12,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: c.ink.withValues(alpha: 0.82), borderRadius: BorderRadius.circular(999)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        child: Text('${(_zoom * 100).round()}%', style: TextStyle(fontFamily: LitmaFonts.ui, fontSize: 13, fontWeight: FontWeight.w600, color: c.paper)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        );
         return wide ? Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: withSelection)) : withSelection;
       }),
     );

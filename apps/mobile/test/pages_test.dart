@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litma/editor/pages.dart';
+import 'package:litma/editor/text_zoom.dart';
 
 void main() {
   test('a short work is one page', () {
@@ -38,5 +39,21 @@ void main() {
     expect(h * w, closeTo(160 * mm * 247 * mm, 1));
     expect(phonePageHeight({'pageSize': 'A5'}, w), lessThan(h));
     expect(phonePageHeight(const {}, w), closeTo(h, 0.001), reason: 'A4 and 25 mm margins by default');
+  });
+
+  test('owner, 5 Dec: smaller text on screen makes a phone page shorter, so it still holds one printed page', () {
+    const w = 346.0;
+    final full = phonePageHeight(const {}, w);
+    final phone = phonePageHeight(const {}, w, textScale: phoneTextScale, lineScale: phoneLineScale);
+    expect(phone, closeTo(full * phoneTextScale * phoneTextScale * phoneLineScale, 0.001));
+    expect(phonePageHeight(const {}, w, textScale: 1.5), closeTo(full * 2.25, 0.001), reason: 'zoomed in, the page grows');
+  });
+
+  test('pinch zoom stays inside its limits and settles on 100% near it', () {
+    expect(clampZoom(0.2), minEditorZoom);
+    expect(clampZoom(5), maxEditorZoom);
+    expect(clampZoom(1.03), 1.0);
+    expect(clampZoom(0.97), 1.0);
+    expect(clampZoom(1.3), 1.3);
   });
 }

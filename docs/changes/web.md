@@ -4,6 +4,15 @@ The website, and the shared code the desktop app bundles. Cross-app summary and 
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
 
+## 2026-12-05: Same gap above the tabs on every page
+- `app/desk/page.tsx`: the action buttons' row is hidden on phones (its buttons already were, but the empty row added 24 px), stats line `mt-4` on Works and Journals, tabs `mt-8 sm:mt-10`; `app/dictionary/page.tsx` tabs `mt-8 sm:mt-10`. Measured in Playwright: text → tabs 32 px on phones, 40 px at 1280 on Works, Books, Journals and Dictionary (was 64/56 on the desk, 32 on the dictionary).
+
+## 2026-12-05: Smaller writing on phones, pinch to zoom
+- `src/lib/text-zoom.ts` (`PHONE_TEXT_SCALE`, `PHONE_LINE_SCALE`, `clampZoom`, `usePinchZoom` on the desk element, touch events, `litma:editor-zoom`); `Workspace.tsx` pageless phone sheet uses them for `--doc-size`/`--doc-lh` and shows a % pill. Printed pages, More → Pages, desktop unchanged. Writer-set sizes (`14pt` marks) don't scale with it on the web. Help `03-editor.md#focus`. Typecheck passes; not tried on a phone.
+
+## 2026-12-05: Phone selection bar steps aside after Copy
+- `components/editor/Toolbar.tsx` `MobileSelectionBar` `onCopied`; `Workspace.tsx` `barPutAway` keyed by the selection's from–to, so the bar hides after Copy and returns for a new selection. Typecheck passes; not tried on a phone.
+
 ## 2026-12-05: Compound Manglish words, Journals loading, card edited time
 - See cross-platform. `manglish-rank.ts` (`spellOut`, `compound`, `isKnown`, `COMPOUND`), `lib/manglish-words.ts` (`knownWord` → `isKnown`), `app/desk/page.tsx` (`loaded.view`), `components/journals/Journals.tsx` (`editedWhen`, row layout). Unverified: build and 390 px screenshot.
 

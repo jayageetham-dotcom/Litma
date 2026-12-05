@@ -66,7 +66,7 @@ function Dictionary() {
         <p className="mt-3 max-w-2xl text-[1.05rem] leading-relaxed text-muted max-md:line-clamp-2">{t("nattarivu.pageIntro")}</p>
 
         {/* phones: three text tabs share the row and Saved is a bookmark icon with its count; nothing scrolls (audit W03) */}
-        <div className="mt-8 grid w-full grid-cols-[1fr_1fr_1fr_auto] gap-1 rounded-full bg-subtle p-1 text-sm max-[359px]:text-[13px] sm:inline-flex sm:w-auto sm:max-w-full" role="tablist">
+        <div className="mt-8 grid w-full grid-cols-[1fr_1fr_1fr_auto] sm:mt-10 gap-1 rounded-full bg-subtle p-1 text-sm max-[359px]:text-[13px] sm:inline-flex sm:w-auto sm:max-w-full" role="tablist">
           {tabs.map(({ v, label, wideToo }) => (
             <button
               key={v}

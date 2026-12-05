@@ -595,7 +595,7 @@ export function MobileFormatStrip({
  * Look up and Ask AI keep the selection (see extensions/keep-selection.ts) and close the keyboard,
  * so the sheet that opens has the whole screen and still knows which words you chose.
  */
-export function MobileSelectionBar({ editor, onLookUp, onAskAI, onClear }: { editor: Editor; onLookUp: () => void; onAskAI: () => void; onClear: () => void }) {
+export function MobileSelectionBar({ editor, onLookUp, onAskAI, onClear, onCopied }: { editor: Editor; onLookUp: () => void; onAskAI: () => void; onClear: () => void; onCopied?: () => void }) {
   const t = useT();
   const e = editor;
   const keep = (ev: React.MouseEvent | React.PointerEvent) => ev.preventDefault();
@@ -632,7 +632,10 @@ export function MobileSelectionBar({ editor, onLookUp, onAskAI, onClear }: { edi
       <Item label={t("editorMenu.italic")} on={() => e.chain().focus().toggleItalic().run()} act={e.isActive("italic")}>
         <Italic size={16} />
       </Item>
-      <Item label={t("editorMenu.copy")} on={() => navigator.clipboard?.writeText(e.state.doc.textBetween(from, to, "\n"))}>
+      <Item label={t("editorMenu.copy")} on={() => {
+          void navigator.clipboard?.writeText(e.state.doc.textBetween(from, to, "\n"));
+          onCopied?.(); // the bar steps aside after Copy, as phone menus do; the selection stays
+        }}>
         <Copy size={16} />
       </Item>
       <Item label={t("common.close")} on={onClear}>

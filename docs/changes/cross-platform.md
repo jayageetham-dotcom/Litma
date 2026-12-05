@@ -7,6 +7,15 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-12-05: Same gap above the tabs (owner, iPhone screenshots of the website)
+- Website only (the phone app already had one padding for every tab): see `web.md`. 32 px on phones, 40 px on computers, on Works, Books, Journals and Dictionary.
+
+## 2026-12-05: Writing a little smaller on phones, pinch to zoom (owner: "a little big", "don't make it too tight")
+- Phones show 12 pt as 15 px (was 16) with lines 8% closer (1.75 → about 1.6); print, PDFs and the work's settings don't change. Two-finger pinch zooms the writing 70–180% per device (phone app and the website's phone sheet). Phone pages grow/shrink with it so a phone page still holds about a printed page. See `mobile.md`, `web.md`. Unverified: flutter test, real phones.
+
+## 2026-12-05: Selection menu goes away after Copy (owner, iPhone)
+- Owner: other apps hide their menu after Copy, Paste, Cut; Litma kept it. Phone app: the selection bar hides after Copy, Cut, Paste, Delete (selection kept; tap the selection or select again to bring it back). Web phone view: its selection bar hides after Copy. The web/desktop right-click menu already closed after every action. See `mobile.md`, `web.md`. Unverified: flutter test, a real iPhone/Android, web on a phone.
+
 ## 2026-12-05: Compound Manglish words, Journals tab loading, journal card edited time (branch `journal-polish`)
 
 - **Compound words** (`packages/shared/src/manglish-rank.ts`, phone port `lib/core/manglish_rank.dart`): a long word no listed word fits is read as up to three known words (and common endings: ekku, kal, ude, um…) run together, joined as Malayalam joins them: `palanaalalanja` → പലനാളലഞ്ഞ (was പലനാലലഞ്ഞ), `kaavilekku` → കാവിലേക്ക്, `kaavilamma` → കാവിലമ്മ, `thirakalilekku` → തിരകളിലേക്ക്. New `spellOut` (Malayalam → exact Manglish), `ranker.compound`, `ranker.isKnown` (listed, or listed words joined). Online: `knownWord()` (web) and the phone's `known` now use `isKnown`, so Google's correct spelling of a compound is no longer pushed down when it lengthens a vowel; when Google's first is unknown, the offline compound reading leads (പലനാളലഞ്ഞ instead of Google's പലനാലാളഞ്ഞ). Guards: pieces must sound exactly like a common word (top 80k), cuts only next to a vowel or after a chillu letter, the whole must keep the typed sound skeleton, and a plain reading that is a listed word keeps first place. On 24 hand-picked compounds: 12 → 17 right first; on the 257 phone test inputs only 3 first suggestions changed, all better or neutral. Vectors regenerated (`__compound__`, `kavilamma` merge case).

@@ -185,7 +185,7 @@ function Desk() {
               {view === "books" ? t("books.description") : view === "trash" ? t("trash.description") : view === "journals" ? t("journals.description") : t("desk.description")}
             </p>
             {view === "journals" && (!docs || docs.length > 0) && (
-              <p className="mt-4 flex min-h-7 flex-wrap items-center gap-x-2.5 text-sm text-muted md:mt-5" aria-live="polite">
+              <p className="mt-4 flex min-h-7 flex-wrap items-center gap-x-2.5 text-sm text-muted" aria-live="polite">
                 {docs ? (
                   docs.length > 0 && (
                     <>
@@ -200,7 +200,7 @@ function Desk() {
               </p>
             )}
             {view === "works" && (
-              <p className="mt-5 flex min-h-7 flex-wrap items-center gap-x-2.5 gap-y-2 text-sm text-muted" aria-live="polite">
+              <p className="mt-4 flex min-h-7 flex-wrap items-center gap-x-2.5 gap-y-2 text-sm text-muted" aria-live="polite">
                 {docs ? (
                   <>
                     <span className="font-medium text-ink">{t("common.works", { count: docs.length })}</span>
@@ -225,7 +225,9 @@ function Desk() {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-2.5">
+          {/* phones hide these buttons (the floating button and the tab row have them), so the empty row
+              mustn't leave a gap above the tabs (owner, 5 Dec: uneven gaps); Trash keeps its button */}
+          <div className={`flex flex-wrap gap-2.5 ${view === "trash" ? "" : "max-md:hidden"}`}>
             {view === "journals" ? (
               docs &&
               docs.length > 0 && (
@@ -296,7 +298,7 @@ function Desk() {
         )}
         {error && <p className="mt-6 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
-        <div className="mt-10 flex flex-wrap items-center gap-3 border-b border-line pb-4 sm:mt-14">
+        <div className="mt-8 flex flex-wrap items-center gap-3 border-b border-line pb-4 sm:mt-10">
           {/* phones: three text tabs share the row and Trash is a 44 px bin icon, so nothing scrolls or is cut (owner, 29 Nov) */}
           <div ref={tabsRef} className="grid w-full grid-cols-[1fr_1fr_1fr_auto] gap-1 rounded-full bg-subtle p-1 text-sm max-[359px]:text-[13px] sm:flex sm:w-auto sm:bg-transparent sm:p-0" role="tablist">
             {(

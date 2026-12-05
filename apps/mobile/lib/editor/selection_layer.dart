@@ -133,6 +133,11 @@ class _SelectionLayerState extends State<SelectionLayer> {
   DocPoint? _fixed;
   Object? _hiddenFor;
 
+  /// The bar steps aside after Copy, Cut, Paste or Delete, as on iOS and Android (the owner, 5 Dec:
+  /// "the menu disappears in other apps, Litma still retains it"). The selection stays; the bar
+  /// comes back for a new selection, or a tap on the highlighted text.
+  bool _barHidden = false;
+
   EditorSession get s => widget.session;
 
   RenderBox? get _box {
@@ -151,12 +156,14 @@ class _SelectionLayerState extends State<SelectionLayer> {
       final key = (r.$1.line, r.$1.at, r.$2.line, r.$2.at);
       if (key != _hiddenFor) {
         _hiddenFor = key;
+        if (_barHidden) setState(() => _barHidden = false);
         for (final l in {r.$1.line, r.$2.line}) {
           _editableState(s, l)?.hideToolbar();
         }
       }
     } else {
       _hiddenFor = null;
+      if (_barHidden) setState(() => _barHidden = false);
     }
   }
 
@@ -174,10 +181,17 @@ class _SelectionLayerState extends State<SelectionLayer> {
           final size = box!.size;
           return Stack(clipBehavior: Clip.none, children: [
             Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _HighlightPainter(g.rects, c.accent.withValues(alpha: 0.24))))),
+            // the bar put away: a tap on the highlighted text brings it back (iOS does the same)
+            if (_barHidden && !_dragging)
+              for (final r in g.rects)
+                Positioned.fromRect(
+                  rect: r,
+                  child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => setState(() => _barHidden = false)),
+                ),
             if (g.start != null) _handle(g.start!, start: true, color: c.accent),
             if (g.end != null) _handle(g.end!, start: false, color: c.accent),
             // no bar while the selection is scrolled out of sight (it would float over other text)
-            if (!_dragging && (g.start != null || g.end != null) && g.rects.any((r) => r.bottom > 0 && r.top < size.height)) _bar(g, size),
+            if (!_dragging && !_barHidden && (g.start != null || g.end != null) && g.rects.any((r) => r.bottom > 0 && r.top < size.height)) _bar(g, size),
           ]);
         },
       ),
@@ -296,7 +310,10 @@ class _SelectionLayerState extends State<SelectionLayer> {
               button(context.t('app.selection.cut'), _cut),
               button(context.t('app.selection.copy'), _copy),
               button(context.t('app.selection.paste'), _paste),
-              button(context.t('common.delete'), s.deleteSpan),
+              button(context.t('common.delete'), () {
+                _hideBar();
+                s.deleteSpan();
+              }),
               button(context.t('app.editor.bold'), () => s.toggleMark('bold'), icon: LucideIcons.bold),
               button(context.t('app.editor.italic'), () => s.toggleMark('italic'), icon: LucideIcons.italic),
               // the whole work selected: the same place offers the way back
@@ -311,17 +328,24 @@ class _SelectionLayerState extends State<SelectionLayer> {
     );
   }
 
+  void _hideBar() {
+    if (mounted && !_barHidden) setState(() => _barHidden = true);
+  }
+
   Future<void> _copy() async {
+    _hideBar();
     await Clipboard.setData(ClipboardData(text: s.spanText));
     HapticFeedback.selectionClick();
   }
 
   Future<void> _cut() async {
+    _hideBar();
     await Clipboard.setData(ClipboardData(text: s.spanText));
     s.deleteSpan();
   }
 
   Future<void> _paste() async {
+    _hideBar();
     final d = await Clipboard.getData(Clipboard.kTextPlain);
     final text = d?.text;
     if (text == null || text.isEmpty) return;

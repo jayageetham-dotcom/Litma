@@ -193,6 +193,7 @@ Litma uses the Malayalam voice of your device, so it costs nothing and your text
 - **Focus mode** (the arrows at the top right, or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd>) hides everything but the page. Press <kbd>Esc</kbd> to come back.
 - **Typewriter scrolling** (on the rail) keeps the line you are typing in the middle of the screen.
 - **Zoom** sits at the bottom right: **−**, the percentage (click to reset) and **+**.
+- **On a phone**, pinch the writing with two fingers to make the text bigger or smaller; the size shows at the top while you pinch. Litma remembers it on that phone. It changes only how the text looks on screen: your font size, pages and PDFs stay the same.
 - **Dark mode** (the moon at the top) is easier on the eyes at night. Your pages still print black on white.
 
 ![Focus mode](shots/focus.webp "Focus mode: just you and the page.")

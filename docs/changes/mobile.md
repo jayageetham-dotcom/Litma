@@ -8,7 +8,7 @@ Reaches writers only through store builds. Cross-app summary and open items:
 - `facebook_app_events: ^0.35.0` (Flutter 3.41+, Xcode 26.4+, SPM). `lib/data/meta_ads.dart` (`MetaAds.start` in `main.dart`, `setEnabled` from the Usage statistics switch in `settings_screen.dart`, `signedUp('password')` in `data/auth.dart`). Starts only with `--dart-define=FACEBOOK_APP_ID` and statistics on: `initializeSdk`, metadata off, Android advertising ID on, `activateApp`.
 - Android: manifest meta-data (AutoInit, AutoLogAppEvents, AutoLogMetaData, AdvertiserIDCollection all false; ids from `@string/facebook_*`), `build.gradle.kts` `resValue` from env `FACEBOOK_APP_ID` / `FACEBOOK_CLIENT_TOKEN` (`buildFeatures.resValues = true`). The SDK adds the AD_ID permission.
 - iOS: Info.plist `FacebookAppID`/`FacebookClientToken` from `$(…)`, same four switches off, Meta's two `SKAdNetworkItems`; `Flutter/Debug.xcconfig` and `Release.xcconfig` `#include? "Meta.xcconfig"` (written by `mobile-release.yml`, gitignored). No ATT prompt.
-- `mobile-release.yml`: Android and iOS builds get the ids from repo variables. Not built here (no Flutter); `pubspec.lock` not regenerated.
+- `mobile-release.yml`: Android and iOS builds get the ids from repo variables. Not built here (no Flutter); `pubspec.lock` refreshed on 5 Dec by a one-off Actions workflow (removed in the same commit).
 
 ## 2026-12-02: A swipe only shows the trash button (branch `swipe-reveal`)
 

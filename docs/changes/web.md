@@ -4,6 +4,9 @@ The website, and the shared code the desktop app bundles. Cross-app summary and 
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
 
+## 2026-12-05: Mac App Store link
+- `STORE_LINKS.mac`; `MacStoreButton` in `components/StoreBadges.tsx`; `/download/` hero and Mac card lead with it, `.dmg` under it; `DesktopDownload` Mac row opens the store. Strings `download.macStore`, `macStoreHint`, `dmgDirect`, `macStoreRowHint` (en + ml), `macReq` reworded. Help `10-apps.md`. Unverified: screenshot of `/download/` on a Mac at 390 px and desktop widths.
+
 ## 2026-12-02: Google Play link
 - `STORE_LINKS.android` = https://play.google.com/store/apps/details?id=in.getlitma.litma; `download.androidReq`, `download.mobileLive` reworded (en + ml); help `10-apps.md`; JSON-LD `operatingSystem` adds iOS and Android. Desktop hides download pages, so no Release needed for it.
 

@@ -7,6 +7,12 @@ Work that touches more than one Litma app (web, desktop, phone). Per-app details
 first) and update **Open items** before you finish. Keep entries short: what changed, where in
 the code, and what is still unverified.
 
+## 2026-12-05: Mac on the Mac App Store
+
+- The macOS app was approved on 5 Dec (https://apps.apple.com/in/app/litma-malayalam-writing/id6834719757?platform=mac). `STORE_LINKS.mac` = `https://apps.apple.com/app/id6834719757?platform=mac` (country-neutral). On a Mac, `/download/` leads with **Get it on the Mac App Store** (hint `download.macStoreHint`) and the `.dmg` under it (`download.dmgDirect`), like Windows with the Microsoft Store; the Mac card shows the store button with the `.dmg` as an outline button; the home/desk download rows send Mac to the store (`download.macStoreRowHint`). `download.macReq` mentions both. New strings en + ml, phone copy refreshed. Help `10-apps.md#desktop`, README, CLAUDE.md.
+- Apple's "Download on the Mac App Store" badge file couldn't be fetched from the cloud (Apple's marketing tools host is blocked), so `MacStoreButton` (`components/StoreBadges.tsx`) is a plain button with the Apple mark, never a redrawn badge. Open item: add Apple's badge to `public/brands/` (source in its README) and draw it with `StoreBadge`.
+- `latest.json` unchanged (store copies never read it). Website only via deploy; no app build needed (the desktop app hides download pages).
+
 ## 2026-12-02: Phone swipe shows a trash button (branch `swipe-reveal`)
 
 - Phone only (web and desktop have no swipe; they already confirm Move to trash). A swipe on a work, journal, book part or saved word now only reveals a trash button; the work is trashed after tapping it and confirming. Details in `mobile.md`. Help `01-getting-started.md` updated (website at the next deploy). Needs a phone store build.
@@ -297,7 +303,7 @@ App Store Connect app made (Apple ID 6834719757, 13+); listing and iPhone screen
 
 ## Open items
 
-- Mac App Store (30 Nov): Apple web sign-in setup (owner), recreate the reviewer account, Release, then reply to App Review and resubmit. Sign in with Apple on the website not yet tried end to end.
+- Mac App Store: approved 5 Dec, linked on the website. Add Apple's own Mac App Store badge file to `public/brands/` (replaces the plain `MacStoreButton`). Sign in with Apple on the website still needs the owner's Apple web setup and an end-to-end try.
 - Manglish (30 Nov): the composing word shows a gap between n and j in the Gayathri journal font (its Latin j); decide whether the mark uses a Latin font. Owner to try palanaalalanja-type words online on the phone.
 - Journals (28 Nov): not yet seen in cloud mode (listing `text`, "not on this device" export box), MCP not run on Deno, no real phone, phone/web .docx not opened in Word itself (LibreOffice opens them). A journal titled in one time zone and opened in another shows its date as a real title (tester note 7). Old phone apps that shared a journal while offline are now refused by the server; later offline edits to that journal stay in that device's failed outbox (note 12). Title box stays editable while ‹ › waits for a save.
 - Keyboard: Android and iOS projects in `apps/keyboard` (Swift/Kotlin Manglish ranker ports with the shared vector tests), handwriting prototype (ML Kit Malayalam model: availability, quality, iOS keyboard memory), `keyboard-release.yml` for store builds, bundle ids.

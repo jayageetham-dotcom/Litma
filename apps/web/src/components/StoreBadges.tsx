@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { APP_STORE_BADGE, GOOGLE_PLAY_BADGE, MS_STORE_BADGE, STORE_LINKS } from "@/lib/release";
 import { useT } from "@/i18n/react";
+import { AppleLogo } from "@/components/icons/Brands";
 
 /**
  * The stores' own badges, shown exactly as Apple, Google and Microsoft serve them (never redrawn,
@@ -49,5 +50,19 @@ export function StoreBadges({ only, className = "", height = 44 }: { only?: "ios
         <StoreBadge key={s} store={s} height={height} />
       ))}
     </div>
+  );
+}
+
+/**
+ * Mac App Store link. Apple's own "Download on the Mac App Store" badge file is not in public/brands yet,
+ * so this is a plain button with the Apple mark (never a redrawn badge). Swap it for the badge file once added.
+ */
+export function MacStoreButton({ className = "", big = false }: { className?: string; big?: boolean }) {
+  const t = useT();
+  if (!STORE_LINKS.mac) return null;
+  return (
+    <a href={STORE_LINKS.mac} target="_blank" rel="noreferrer" data-track="Mac App Store" className={`btn btn-primary ${big ? "!px-8 !py-4 !text-lg" : "w-full justify-center !py-3 hover:!bg-surface hover:!text-ink"} ${className}`}>
+      <AppleLogo size={big ? 22 : 18} onDark /> {t(big ? "download.macStore" : "download.macStoreShort")}
+    </a>
   );
 }

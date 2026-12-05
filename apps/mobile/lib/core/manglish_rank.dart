@@ -249,6 +249,167 @@ const double _own = 2;
 /// One word per line, most used first.
 List<String> parseWordList(String text) => text.split('\n').map((w) => w.trim()).where((w) => w.isNotEmpty).toList();
 
+// ---------------------------------------------------------------- compound words (same as the web)
+
+const Map<String, String> _outCons = {
+  'ക': 'k', 'ഖ': 'kh', 'ഗ': 'g', 'ഘ': 'gh', 'ച': 'ch', 'ഛ': 'chh', 'ജ': 'j', 'ഝ': 'jh', 'ഞ': 'nj',
+  'ട': 'T', 'ഠ': 'Th', 'ഡ': 'D', 'ഢ': 'Dh', 'ണ': 'N', 'ത': 'th', 'ഥ': 'thh', 'ദ': 'd', 'ധ': 'dh', 'ന': 'n',
+  'പ': 'p', 'ഫ': 'ph', 'ബ': 'b', 'ഭ': 'bh', 'മ': 'm', 'യ': 'y', 'ര': 'r', 'റ': 'R', 'ല': 'l', 'ള': 'L',
+  'വ': 'v', 'ശ': 'S', 'ഷ': 'sh', 'സ': 's', 'ഹ': 'h', 'ഴ': 'zh',
+};
+const Map<String, String> _outSign = {
+  'ാ': 'aa', 'ി': 'i', 'ീ': 'ii', 'ു': 'u', 'ൂ': 'uu', 'െ': 'e', 'േ': 'E', 'ൈ': 'ai', 'ൊ': 'o', 'ോ': 'O', 'ൗ': 'au', 'ൌ': 'au',
+};
+const Map<String, String> _outInd = {
+  'അ': 'a', 'ആ': 'aa', 'ഇ': 'i', 'ഈ': 'ii', 'ഉ': 'u', 'ഊ': 'uu', 'എ': 'e', 'ഏ': 'E', 'ഐ': 'ai', 'ഒ': 'o', 'ഓ': 'O', 'ഔ': 'au',
+};
+const Map<String, String> _outChillu = {'ൻ': 'n', 'ൺ': 'N', 'ൽ': 'l', 'ൾ': 'L', 'ർ': 'r', 'ം': 'M'};
+
+/// A Malayalam word spelt back in exact Manglish (കാവിൽ → kaavil, നാൾ → naaL), or null when that
+/// spelling wouldn't read back to the same word. Same as the web's `spellOut`.
+String? spellOut(String word) {
+  final ch = word.replaceAll(RegExp('[‌‍]'), '').split('');
+  final out = StringBuffer();
+  String? at(int i) => i < ch.length ? ch[i] : null;
+  void vowelAfter(int Function() get, void Function(int) set) {
+    final i = get();
+    final nx = at(i + 1);
+    if (nx == _virama) {
+      out.write('~');
+      set(i + 1);
+    } else if (nx != null && _outSign.containsKey(nx)) {
+      out.write(_outSign[nx]);
+      set(i + 1);
+    } else {
+      out.write('a');
+    }
+  }
+
+  var i = 0;
+  for (; i < ch.length; i++) {
+    final c = ch[i];
+    if (_outCons.containsKey(c)) {
+      if (c == 'ന' && at(i + 1) == _virama && at(i + 2) == 'റ') {
+        out.write('nt');
+        i += 2;
+      } else {
+        out.write(_outCons[c]);
+      }
+      vowelAfter(() => i, (v) => i = v);
+    } else if (c == 'ങ' && at(i + 1) == _virama && (at(i + 2) == 'ങ' || at(i + 2) == 'ക')) {
+      out.write(at(i + 2) == 'ങ' ? 'ng' : 'nk');
+      i += 2;
+      vowelAfter(() => i, (v) => i = v);
+    } else if (_outInd.containsKey(c)) {
+      out.write(_outInd[c]);
+    } else if (_outChillu.containsKey(c)) {
+      out.write(_outChillu[c]! + (i < ch.length - 1 ? '_' : ''));
+    } else {
+      return null;
+    }
+  }
+  final s = out.toString();
+  return manglishWord(s, natural: false) == ch.join() ? s : null;
+}
+
+/// Endings writers join to a word without a space (kaavil|ekku → കാവിലേക്ക്): typed → Malayalam.
+const Map<String, String> _endings = {
+  'ekku': 'ഏക്ക്', 'ekk': 'ഏക്ക്', 'ilekku': 'ഇലേക്ക്', 'ude': 'ഉടെ', 'ile': 'ഇലെ', 'ilum': 'ഇലും', 'il': 'ഇൽ',
+  'um': 'ഉം', 'ode': 'ഓട്', 'odu': 'ഓട്', 'odum': 'ഓടും', 'kal': 'കൾ', 'kalude': 'കളുടെ', 'kalil': 'കളിൽ', 'kale': 'കളെ',
+  'ennu': 'എന്ന്', 'enna': 'എന്ന', 'ennum': 'എന്നും', 'aanu': 'ആണ്', 'aayi': 'ആയി', 'ppol': 'പ്പോൾ', 'ppozhum': 'പ്പോഴും',
+  'oppam': 'ഒപ്പം', 'kku': 'ക്ക്', 'kkum': 'ക്കും', 'ne': 'നെ', 'ye': 'യെ', 'yil': 'യിൽ', 'yude': 'യുടെ', 'yum': 'യും',
+  'yaanu': 'യാണ്', 'vum': 'വും', 'ilninnu': 'ഇൽനിന്ന്',
+};
+final Map<String, String> _endingOut = {
+  for (final e in _endings.entries)
+    if (spellOut(e.value) != null) e.key: spellOut(e.value)!,
+};
+final Set<String> _endingSet = _endings.values.toSet();
+
+/// Compound weights; same as the web's `COMPOUND`.
+const double _cMaxD = 0.5, _cPerPiece = 2, _cEnding = -1.5, _cBehind = 1.5;
+const int _cTop = 80000, _cMinLength = 7, _cMinPiece = 3;
+
+const Map<String, String> _signInd = {
+  'ാ': 'ആ', 'ി': 'ഇ', 'ീ': 'ഈ', 'ു': 'ഉ', 'ൂ': 'ഊ', 'െ': 'എ', 'േ': 'ഏ', 'ൈ': 'ഐ', 'ൊ': 'ഒ', 'ോ': 'ഓ', 'ൗ': 'ഔ',
+};
+const Map<String, String> _toChillu = {'ന': 'ൻ', 'ണ': 'ൺ', 'ല': 'ൽ', 'ള': 'ൾ', 'ര': 'ർ', 'മ': 'ം'};
+
+/// The ways a word may be two words joined at letter [k], with the join undone (web `splitsAt`).
+List<(String, String)> _splitsAt(List<String> ch, int k) {
+  final lc = ch.sublist(0, k), rc = ch.sublist(k);
+  final l = lc.join(), r = rc.join();
+  final last = lc.last, first = rc.first;
+  final out = <(String, String)>[];
+  final consFirst = _cons.containsKey(first);
+  if (_signInd.containsKey(first) && _cons.containsKey(last)) {
+    final rest = _signInd[first]! + rc.sublist(1).join();
+    if (_toChillu.containsKey(last)) out.add((lc.sublist(0, lc.length - 1).join() + _toChillu[last]!, rest));
+    out.add((l + _virama, rest));
+  }
+  if (consFirst || _ind.containsKey(first)) {
+    out.add((l, r));
+    if (consFirst && _cons.containsKey(last) && _toChillu.containsKey(last)) out.add((lc.sublist(0, lc.length - 1).join() + _toChillu[last]!, 'അ$r'));
+    if (consFirst && last == 'ു') out.add((lc.sublist(0, lc.length - 1).join() + _virama, r));
+    if (consFirst && rc.length > 2 && rc[1] == _virama && rc[2] == first) out.add((l, rc.sublist(2).join()));
+  }
+  return out;
+}
+
+final RegExp _vowel1 = RegExp('[aeiou]');
+final RegExp _gjtdkc = RegExp('[gjtdkc]');
+final RegExp _lrm = RegExp('[lrm]');
+
+/// Whether a typed word may be cut before letter [j] (web `canSplit`).
+bool _canSplit(String w, int j) {
+  final a = w[j - 1], b = w[j];
+  final av = _vowel1.hasMatch(a), bv = _vowel1.hasMatch(b);
+  if (av || bv) return !(av && bv);
+  if (b == 'h' || (b == 'y' && a != 'l' && a != 'r')) return false;
+  if (a == 'n') return !_gjtdkc.hasMatch(b);
+  return _lrm.hasMatch(a);
+}
+
+class _Piece {
+  const _Piece(this.typed, this.out, this.score);
+  final String typed, out;
+  final double score;
+}
+
+final RegExp _gemStart = RegExp(r'^(cch|tth|([bcdfghjklmnprstvwyz])\2)');
+final RegExp _gemOut = RegExp(r'^(.{1,3})~\1');
+final RegExp _firstKey = RegExp(r'^(chh|thh|ch|th|sh|zh|kh|gh|jh|ph|bh|dh|nj|[A-Za-z])');
+final RegExp _vowelStart = RegExp('^[aeiouAEIOU]');
+
+/// Join the pieces' exact spellings as Malayalam joins words (web `joinPieces`).
+String _joinPieces(List<_Piece> pieces) {
+  var acc = '';
+  for (var k = 0; k < pieces.length; k++) {
+    final p = pieces[k];
+    var out = p.out;
+    if (k > 0 && _gemStart.hasMatch(p.typed) && !_gemOut.hasMatch(out)) {
+      final first = _firstKey.firstMatch(out)?[0];
+      if (first != null && !_vowelStart.hasMatch(first)) out = '$first~$out';
+    }
+    if (acc.isNotEmpty) {
+      final vowelNext = _vowelStart.hasMatch(out);
+      if (acc.endsWith('~')) {
+        if (vowelNext) {
+          acc = acc.substring(0, acc.length - 1);
+        } else if (pieces[k - 1].typed.endsWith('u')) {
+          acc = '${acc.substring(0, acc.length - 1)}u';
+        }
+      } else if (RegExp(r'[nNlLrM]$').hasMatch(acc) && vowelNext) {
+        if (acc.endsWith('M')) acc = '${acc.substring(0, acc.length - 1)}m';
+      } else if (RegExp(r'[nNlLr]$').hasMatch(acc) && !vowelNext) {
+        acc += '_';
+      }
+    }
+    acc += out;
+  }
+  return manglishWord(acc, natural: false);
+}
+
 final RegExp _onlyLetters3 = RegExp(r'^[A-Za-z]{3,}$');
 final RegExp _piece = RegExp(r'^(ng|nk|mp|nt|nd|nch|nth|rr|thh)');
 final RegExp _yStart = RegExp(r'^y(?=[aeiou])');
@@ -343,13 +504,17 @@ class ManglishRanker {
   }
 
   /// Known words that fit a Manglish word, best first.
-  List<String> lookup(String typed, {int max = 8}) {
+  List<String> lookup(String typed, {int max = 8}) => _scored(typed).take(max).map((x) => x.$1).toList();
+
+  /// Known words that fit, best first, with their scores and sound distance (web `scored`).
+  List<(String, double, double)> _scored(String typed) {
     final word = foldCaps(typed);
     final keys = latinKeys(word);
     final literal = manglishWord(word);
     final literalHalf = literal.replaceAll(RegExp(r'ു$'), '്');
     final lens = latinLengths(word);
     final scores = <String, double>{};
+    final dists = <String, double>{};
     for (final o in keys.map(outline).toSet()) {
       for (final e in _bucket(o)) {
         if (scores.containsKey(e.w)) continue;
@@ -361,6 +526,7 @@ class ManglishRanker {
           d = math.min(d, _skelDist(k, e.s) + (kv == ev ? 0 : 1));
         }
         if (d > _maxSkel) continue;
+        dists[e.w] = d;
         scores[e.w] = -_wSkel * d - _wLit * math.min(_lev(literal, e.w), _lev(literalHalf, e.w)) + _wFreq * e.f - _wLen * _lev(lens, scriptLengths(e.w));
       }
     }
@@ -371,7 +537,93 @@ class ManglishRanker {
       final c = scores[b]!.compareTo(scores[a]!);
       return c != 0 ? c : order[a]!.compareTo(order[b]!);
     });
-    return list.take(max).toList();
+    return [for (final w in list) (w, scores[w]!, dists[w]!)];
+  }
+
+  // ---- compound words: a long word typed as known words (and endings) run together
+  final Map<String, _Piece?> _pieceCache = {};
+
+  _Piece? _pieceOf(String typed) {
+    if (_pieceCache.containsKey(typed)) return _pieceCache[typed];
+    _Piece? found;
+    final maxD = typed.length <= 4 ? 0.0 : _cMaxD;
+    for (final c in _scored(typed).take(3)) {
+      if (c.$3 > maxD) break;
+      final r = _ranks[c.$1];
+      if (r == null || r >= _cTop || c.$1.length < 2) continue;
+      if (_lev(manglishWord(typed), c.$1) > math.max(1, c.$1.length ~/ 4)) continue;
+      final out = spellOut(c.$1);
+      if (out != null) {
+        found = _Piece(typed, out, c.$2);
+        break;
+      }
+    }
+    if (_pieceCache.length > 4000) _pieceCache.clear();
+    _pieceCache[typed] = found;
+    return found;
+  }
+
+  /// A long word nobody listed, read as known words run together (palanaalalanja → പലനാളലഞ്ഞ), or null.
+  String? compound(String typed) => _compoundScored(typed)?.$1;
+
+  (String, double)? _compoundScored(String typed) {
+    final w = foldCaps(typed);
+    if (!RegExp(r'^[a-z]+$').hasMatch(w) || w.length < _cMinLength || w.length > 40) return null;
+    final n = w.length;
+    final best = List<(double, List<_Piece>)?>.filled(n + 1, null);
+    best[0] = (0.0, <_Piece>[]);
+    for (var i = _cMinPiece; i <= n; i++) {
+      for (var j = 0; j <= i - 2; j++) {
+        if (j > 0 && !_canSplit(w, j)) continue;
+        final prev = best[j];
+        if (prev == null || prev.$2.length >= 3) continue;
+        final t = w.substring(j, i);
+        _Piece? p;
+        final e = j > 0 ? _endingOut[t] : null;
+        if (e != null) {
+          p = _Piece(t, e, _cEnding);
+        } else if (t.length >= _cMinPiece) {
+          p = _pieceOf(t);
+        }
+        if (p == null) continue;
+        final score = prev.$1 + p.score - _cPerPiece;
+        final cur = best[i];
+        if (cur == null || score > cur.$1) best[i] = (score, [...prev.$2, p]);
+      }
+    }
+    final b = best[n];
+    if (b == null || b.$2.length < 2) return null;
+    final ml = _joinPieces(b.$2);
+    if (RegExp('[A-Za-z~_]').hasMatch(ml)) return null;
+    final sk = scriptKey(ml);
+    var d = double.infinity;
+    for (final k in latinKeys(w)) {
+      d = math.min(d, _skelDist(k, sk));
+    }
+    return d == 0 ? (ml, b.$1) : null;
+  }
+
+  /// Whether a Malayalam word is listed, or is two or three listed words joined (കാവിലമ്മ).
+  bool isKnown(String word) {
+    final w = word.replaceAll(RegExp('[\u200c\u200d]'), '');
+    return _ranks.containsKey(w) || _joins(w, 3);
+  }
+
+  bool _listed(String w) {
+    final r = _ranks[w];
+    return r != null && r < _cTop && w.length >= 2;
+  }
+
+  bool _joins(String w, int left) {
+    if (left < 2) return false;
+    final ch = w.split('');
+    for (var k = 2; k <= ch.length - 2; k++) {
+      for (final (a, b) in _splitsAt(ch, k)) {
+        if (!_listed(a)) continue;
+        if (_listed(b) || _endingSet.contains(b) || _joins(b, left - 1)) return true;
+      }
+    }
+    return false;
   }
 
   /// Known words that sound like a Malayalam word (കര്യം → കാര്യം): spelling suggestions for a
@@ -415,7 +667,16 @@ class ManglishRanker {
     }
     final exact = exactReading(word);
     if (exact != null) add(exact);
-    lookup(word, max: max).forEach(add);
+    final found = _scored(word);
+    final c = exact != null ? null : _compoundScored(word);
+    final joined = c?.$1;
+    final joinedScore = c?.$2 ?? double.negativeInfinity;
+    final lead = joined != null && !_ranks.containsKey(manglishWord(word)) && (found.isEmpty || found.first.$3 > _cMaxD);
+    if (lead) add(joined);
+    for (final s in found.take(max)) {
+      add(s.$1);
+      if (joined != null && !lead && joinedScore > found.first.$2 - _cBehind) add(joined);
+    }
     manglishCandidates(word, max: max).forEach(add);
     final lit = manglishWord(word);
     final keep = math.min(max, 6);
@@ -496,7 +757,11 @@ List<String> mergeOnline(String word, List<String> google, {List<String> offline
     final first = g.first;
     final fixed = withTypedLengths(word, first);
     if (fixed != null && !known(first.replaceAll(_joiners, ''))) {
-      final own = manglishWord(foldCaps(word));
+      // the offline list's best when it spells the same sounds with the typed lengths (a compound of
+      // known words: പലനാളലഞ്ഞ), else the letter reading
+      final letters = manglishWord(foldCaps(word));
+      final best = offline.isEmpty ? null : offline.first;
+      final own = best != null && known(best) && scriptKey(best) == scriptKey(letters) && scriptLengths(best) == scriptLengths(letters) ? best : letters;
       head.add(own);
       final key = scriptKey(own), lens = scriptLengths(own);
       for (final s in g) {

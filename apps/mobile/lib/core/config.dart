@@ -163,7 +163,7 @@ class Transliterator {
       // Google's first adds a long vowel the writer didn't type and isn't a known word, the writer's
       // own reading and its closest variants lead (mergeOnline, same as the web)
       final r0 = _ranker;
-      final out = mergeOnline(word, list, offline: [local, ...offline(word)], known: r0 == null ? null : (w) => r0.rankOf(w) >= 0).take(num).toList();
+      final out = mergeOnline(word, list, offline: [local, ...offline(word)], known: r0?.isKnown).take(num).toList();
       if (_cache.length > 400) _cache.clear();
       if (r0 != null) _cache['$num/$word'] = out; // merged again once the word list is ready
       // the writer's own earlier pick beats Google's order

@@ -530,7 +530,7 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
                   ),
                 ],
               ),
-              SliverToBoxAdapter(child: _Header(tab: tab, docs: docs.value)),
+              SliverToBoxAdapter(child: _Header(tab: tab, docs: tab == DeskTab.journals && docs.isLoading ? null : docs.value)),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -599,7 +599,8 @@ class _DeskScreenState extends ConsumerState<DeskScreen> {
               if (tab == DeskTab.books)
                 ..._booksSlivers(context, wide)
               else if (tab == DeskTab.journals)
-                ..._journalSlivers(context, docs.value)
+                // while the tab loads, the skeleton: never the last tab's list (it flashed "No journals match")
+                ..._journalSlivers(context, docs.isLoading ? null : docs.value)
               else if (list == null)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),

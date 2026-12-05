@@ -101,6 +101,18 @@ class JournalMonthLine extends StatelessWidget {
   }
 }
 
+/// When a journal was last edited, for its card: "just now", "30 min ago", "3 h ago" today, else the
+/// day (5 ഡിസം). Null when it hasn't changed since it was started. Same as the web's `editedWhen`.
+String? journalEditedWhen(BuildContext context, DateTime created, DateTime updated, {DateTime? now}) {
+  if (updated.difference(created).inSeconds < 60) return null;
+  final at = now ?? DateTime.now();
+  if (!sameDay(updated, at)) return shortDate(updated, at);
+  final s = at.difference(updated).inSeconds;
+  if (s < 60) return context.t('common.justNow');
+  if (s < 3600) return context.t('common.minAgo', {'n': s ~/ 60});
+  return context.t('common.hoursAgo', {'n': s ~/ 3600});
+}
+
 /// The face of a journal on the desk: calendar block, title (or the first line of an untitled
 /// journal), three lines of text, words and the day it was last edited (only another day).
 class JournalCard extends StatelessWidget {
@@ -114,7 +126,8 @@ class JournalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final f = journalFace(doc);
-    final edited = sameDay(doc.createdAt, doc.updatedAt) ? null : context.t('journals.edited', {'date': shortDate(doc.updatedAt, now)});
+    final when = journalEditedWhen(context, doc.createdAt, doc.updatedAt, now: now);
+    final edited = when == null ? null : context.t('journals.edited', {'date': when});
     // below 360 px a pencil stands for "Edited", so the date isn't cut
     final narrow = MediaQuery.sizeOf(context).width < 360;
     final small = Theme.of(context).textTheme.labelSmall;
@@ -143,20 +156,24 @@ class JournalCard extends StatelessWidget {
         const SizedBox(height: 10),
         Row(children: [
           Text(context.t('common.words', {'count': doc.wordCount}), style: small),
-          const Spacer(),
+          // the edited time sits at the right end, with room between it and the words
+          const SizedBox(width: 16),
           if (edited != null)
-            Flexible(
-              child: narrow
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: narrow
                   ? Semantics(
                       label: edited,
                       excludeSemantics: true,
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(LucideIcons.pencilLine, size: 12, color: small?.color ?? c.muted),
                         const SizedBox(width: 3),
-                        Flexible(child: Text(shortDate(doc.updatedAt, now), maxLines: 1, overflow: TextOverflow.ellipsis, style: small)),
+                        Flexible(child: Text(when!, maxLines: 1, overflow: TextOverflow.ellipsis, style: small)),
                       ]),
                     )
-                  : Text(edited, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                  : Text(edited, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: small),
+              ),
             ),
         ]),
       ]),

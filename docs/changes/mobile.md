@@ -3,6 +3,9 @@
 Reaches writers only through store builds. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-12-05: Compound Manglish words, Journals loading, card edited time
+- `lib/core/manglish_rank.dart` port of the compound reading (`spellOut`, `compound`, `isKnown`), `config.dart` uses `isKnown` for the online merge; `desk_screen.dart` journals skeleton while loading; `journals_view.dart` `journalEditedWhen` + right-aligned row; tests `manglish_rank_test.dart` (`__compound__`), `journal_widgets_test.dart` (Edited 30 min ago at the right). Not run locally; needs Mobile app checks and a store build.
+
 ## 2026-12-03: Meta SDK for app ads (branch `meta-sdk`)
 
 - `facebook_app_events: ^0.35.0` (Flutter 3.41+, Xcode 26.4+, SPM). `lib/data/meta_ads.dart` (`MetaAds.start` in `main.dart`, `setEnabled` from the Usage statistics switch in `settings_screen.dart`, `signedUp('password')` in `data/auth.dart`). Starts only with `--dart-define=FACEBOOK_APP_ID` and statistics on: `initializeSdk`, metadata off, Android advertising ID on, `activateApp`.

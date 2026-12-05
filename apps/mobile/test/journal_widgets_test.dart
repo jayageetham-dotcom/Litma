@@ -84,7 +84,7 @@ void main() {
     expect(buttons.every((x) => x.onPressed == null), isTrue);
   });
 
-  testWidgets('card: an untitled journal shows its first line; edited date only on another day', (t) async {
+  testWidgets('card: an untitled journal shows its first line; when it was edited, at the right end', (t) async {
     final now = DateTime(2026, 11, 28, 20);
     final untitled = journal('u', DateTime(2026, 11, 28, 7), text: '${todayLine(DateTime(2026, 11, 28))}\nരാവിലെ ഉമ്മ പത്തിരി ചുട്ടു.\nഅയൽപക്കത്തെ കുട്ടികൾ വന്നു.');
     await pump(t, JournalCard(doc: untitled, now: now), width: 320);
@@ -97,6 +97,11 @@ void main() {
     await pump(t, JournalCard(doc: edited, now: now), width: 320);
     expect(find.text('Edited 27 നവം'), findsOneWidget);
     expect(find.text('മഴ പെയ്ത വൈകുന്നേരം'), findsOneWidget);
+
+    // edited today: how long ago, at the right end of the row
+    await pump(t, JournalCard(doc: journal('r', DateTime(2026, 11, 28, 7), updated: DateTime(2026, 11, 28, 19, 30), text: 'മഴ.'), now: now), width: 400);
+    expect(find.text('Edited 30 min ago'), findsOneWidget);
+    expect(t.getTopRight(find.text('Edited 30 min ago')).dx, greaterThan(t.getTopRight(find.textContaining('word')).dx + 100));
 
     await pump(t, JournalCard(doc: journal('n', DateTime(2026, 11, 28, 7)), now: now), width: 320);
     expect(find.text('Nothing written yet'), findsOneWidget);

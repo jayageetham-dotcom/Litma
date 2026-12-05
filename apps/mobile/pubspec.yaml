@@ -58,6 +58,9 @@ dependencies:
   timezone: ^0.11.2
   # the human check before sign-in once CAPTCHA is on (getlitma.in/captcha/; lib/features/auth/captcha.dart)
   webview_flutter: ^4.13.0
+  # Meta app ads: install and sign-up events, only with a Facebook App ID and statistics on (lib/data/meta_ads.dart).
+  # Supports Swift Package Manager (iOS stays free of CocoaPods); needs Flutter 3.41+ and Xcode 26.4+.
+  facebook_app_events: ^0.35.0
 
 dev_dependencies:
   flutter_test:

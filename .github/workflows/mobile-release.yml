@@ -73,9 +73,13 @@ jobs:
           echo "$KS" | base64 -d > android/upload.jks
           printf "storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" "$PWD/android/upload.jks" "$SP" "$KA" "$KP" > android/key.properties
       - if: steps.secrets.outputs.signing == 'yes'
+        env:
+          # Meta app ads (public ids, repo variables; empty keeps the SDK off): lib/data/meta_ads.dart
+          FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID || '' }}
+          FACEBOOK_CLIENT_TOKEN: ${{ vars.FACEBOOK_CLIENT_TOKEN || '' }}
         run: |
           flutter pub get
-          flutter build appbundle --release --build-number=${{ github.run_number }}
+          flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=FACEBOOK_APP_ID="$FACEBOOK_APP_ID"
       - if: steps.secrets.outputs.signing == 'yes'
         uses: actions/upload-artifact@v5
         # a copy to download by hand; a full artifact quota must not stop the Play upload
@@ -169,13 +173,17 @@ jobs:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           MANUAL: ${{ steps.secrets.outputs.manual }}
           PROFILE_NAME: ${{ steps.signing.outputs.profile }}
+          # Meta app ads (public ids, repo variables; empty keeps the SDK off): lib/data/meta_ads.dart
+          FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID || '' }}
+          FACEBOOK_CLIENT_TOKEN: ${{ vars.FACEBOOK_CLIENT_TOKEN || '' }}
         run: |
           set -eo pipefail
           mkdir -p ~/.appstoreconnect/private_keys
           echo "$P8" | base64 -d > ~/.appstoreconnect/private_keys/AuthKey_"$KEY_ID".p8
+          printf 'FACEBOOK_APP_ID = %s\nFACEBOOK_CLIENT_TOKEN = %s\n' "$FACEBOOK_APP_ID" "$FACEBOOK_CLIENT_TOKEN" > ios/Flutter/Meta.xcconfig
           flutter pub get
           # the Flutter part first, unsigned (before any signing settings exist)
-          flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+          flutter build ios --release --no-codesign --build-number=${{ github.run_number }} --dart-define=FACEBOOK_APP_ID="$FACEBOOK_APP_ID"
           KEY=(-authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           if [ "$MANUAL" = "yes" ]; then
             # Manual signing for the Runner target only: its Release configuration is based on

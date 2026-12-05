@@ -4,6 +4,9 @@ The desktop app bundles its own copy of `apps/web`, so web changes reach it only
 Actions → **Release** builds new installers. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-12-03: Meta ads (branch `meta-sdk`)
+- Nothing on desktop: the pixel checks `NEXT_PUBLIC_DESKTOP` and `window.litmaDesktop`, and `desktop.yml` doesn't pass the pixel id. The Usage statistics hint text changed (shared strings), so the next Release carries it.
+
 ## Open items
 
 - **Release needed** for the Mac App Store fixes (2026-11-30): `src/downloads.ts` (Save dialog for every download) and the entitlements without Downloads. Check a packaged MAS build: Word export asks where to save; Sign in with Apple opens in the window and comes back signed in.

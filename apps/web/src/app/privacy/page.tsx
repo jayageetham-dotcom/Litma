@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/legal/LegalPage";
 
-const UPDATED = "15 November 2026";
+const UPDATED = "3 December 2026";
 
 const sections: LegalSection[] = [
   {
@@ -43,6 +43,9 @@ const sections: LegalSection[] = [
           <li>
             <strong>Usage statistics:</strong> which pages and buttons are used, active time, app and version, device type, operating system, browser, app and device language, and country (from the network or your time zone). We never record your writing,
             titles, names, search words or IP address. You can switch this off in Settings, Usage statistics.
+          </li>
+          <li>
+            <strong>Ad measurement (Meta):</strong> with usage statistics on, the phone app tells Meta (Facebook, Instagram) when it is installed or opened and when you create an account, so we can see which of our ads bring writers to Litma. See Services we use below.
           </li>
         </ul>
       </>
@@ -89,6 +92,7 @@ const sections: LegalSection[] = [
         <li>To show your goals, streak and writing statistics, and to remind you to write if you turn the reminder on. Reminders and the writing timer are shown by your own device or browser; no message service is used.</li>
         <li>To send emails about your account: sign-in links, password resets and email changes. We do not send marketing emails.</li>
         <li>To understand which parts of Litma are used, so we can improve them (usage statistics, if you leave them on).</li>
+        <li>To measure whether our own ads on Facebook and Instagram bring writers to Litma (with usage statistics on). Litma itself shows no ads.</li>
         <li>To keep Litma safe and fix problems.</li>
       </ul>
     ),
@@ -170,6 +174,16 @@ const sections: LegalSection[] = [
           <li>
             <strong>App Store and Google Play</strong> deliver the phone app.
           </li>
+          <li>
+            <strong>Meta (Facebook, Instagram)</strong> measures Litma&apos;s own ads. With usage statistics on, the phone app sends Meta that it was installed or opened and when you create an account, with your device type, app version and, on Android, the
+            advertising ID (you can reset or delete it in Android settings). The iPhone app does not ask to track you and sends no advertising ID; Apple&apos;s SKAdNetwork reports installs from ads without identifying you. On the website, the Meta Pixel
+            runs only on the home, download, sign-up and help pages (never in the writing app or the desktop app) and records the page visit and an email sign-up. Meta never receives your writing, titles, names, email or search words. Switch usage statistics
+            off in Settings to stop all of this on that device. Meta&apos;s own{" "}
+            <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer">
+              privacy policy
+            </a>{" "}
+            applies to what it receives.
+          </li>
         </ul>
         <p>We may share information if the law requires it, and only as much as it requires.</p>
       </>
@@ -180,7 +194,7 @@ const sections: LegalSection[] = [
     title: "On your device",
     body: (
       <p>
-        Litma keeps a copy of your works and settings on your device (browser storage, or the app&apos;s own storage) so you can write without a connection, plus a few preferences such as theme and language. We use no advertising or tracking cookies. Signing
+        Litma keeps a copy of your works and settings on your device (browser storage, or the app&apos;s own storage) so you can write without a connection, plus a few preferences such as theme and language. Inside the app we use no advertising or tracking cookies; the Meta Pixel on the website&apos;s home, download, sign-up and help pages sets Meta&apos;s cookie for ad measurement (see Services we use), unless usage statistics are off. Signing
         out removes your account&apos;s remembered sign-in from that device.
       </p>
     ),

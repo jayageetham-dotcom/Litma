@@ -37,6 +37,14 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Meta app ads (lib/data/meta_ads.dart): public ids from the environment (mobile-release.yml sets them
+        // from repo variables). Empty values keep the SDK off.
+        resValue("string", "facebook_app_id", System.getenv("FACEBOOK_APP_ID") ?: "")
+        resValue("string", "facebook_client_token", System.getenv("FACEBOOK_CLIENT_TOKEN") ?: "")
+    }
+
+    buildFeatures {
+        resValues = true
     }
 
     signingConfigs {

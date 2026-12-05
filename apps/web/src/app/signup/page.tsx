@@ -6,6 +6,7 @@ import { AppleButton, AuthShell, Field, GoogleButton, Notice } from "@/component
 import { getSupabase } from "@/lib/supabase/client";
 import { authMessage, authRedirect, safeNext, useRedirectIfSignedIn } from "@/lib/auth";
 import { track } from "@/lib/analytics";
+import { metaEvent } from "@/lib/meta-pixel";
 import { useCaptcha } from "@/components/auth/Captcha";
 import { useT } from "@/i18n/react";
 
@@ -60,6 +61,7 @@ function SignupForm() {
       const { data, error } = await withCaptcha((captchaToken) => sb.auth.signUp({ email, password, options: { data: { full_name: name.trim() }, emailRedirectTo: authRedirect(next), captchaToken } }));
       if (error) throw error;
       track("sign_up", { method: "password" });
+      metaEvent("CompleteRegistration");
       if (data.session) router.replace(next);
       else setSent(true);
     } catch (err) {

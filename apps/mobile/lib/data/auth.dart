@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'backend.dart';
 import 'analytics.dart';
+import 'meta_ads.dart';
 
 /// The signed-in writer as the app needs it.
 @immutable
@@ -112,6 +113,7 @@ class SupabaseAuth implements AuthGateway {
         return r.session == null;
       }).then((confirmFirst) {
         Analytics.track('sign_up', {'method': 'password'});
+        MetaAds.signedUp('password');
         return confirmFirst;
       });
 

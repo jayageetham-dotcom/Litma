@@ -39,7 +39,7 @@ Open **Settings** (the gear, or your picture → **Settings**):
 
 - **Language:** the language of Litma's menus and buttons on this device. Your writing is not changed.
 - **Dark mode:** the moon button at the top of the desk and the editor. Pages still print black on white.
-- **Usage statistics:** Litma counts which pages and buttons are used (never your writing, titles or names) to learn what to improve. Switch it off here if you prefer.
+- **Usage statistics:** Litma counts which pages and buttons are used (never your writing, titles or names) to learn what to improve. The same switch lets the phone app tell Meta (Facebook, Instagram) when it is installed, opened or used to create an account, so Litma can see which of its ads work; the website does the same only on its home, download, sign-up and help pages. Switch it off here if you prefer.
 - **Your AI keys** and **Connect AI assistants (MCP):** see [AI and assistants](/help/?c=ai).
 - **About:** the version of Litma you are using.
 
@@ -70,7 +70,7 @@ You can remove parts of your data yourself and keep your account:
 - **Saved words:** choose **Remove from saved words** on a saved word.
 - **AI keys and assistant tokens:** **Remove** a key, or delete a token, in Settings.
 - **Community posts:** **Delete** on your own post. It disappears for everyone at once; Indian law asks Litma to keep a hidden copy for 180 days, then it is erased.
-- **Usage statistics:** switch **Usage statistics** off in Settings. Litma stops counting, and what was counted before is removed within 90 days.
+- **Usage statistics:** switch **Usage statistics** off in Settings. Litma stops counting, and what was counted before is removed within 90 days. Meta stops receiving ad measurement from that device too.
 
 Anything else you want removed? Write to support@getlitma.in from your account's email address.
 
@@ -100,6 +100,7 @@ Litma stands on the work of the Malayalam computing community and of open-source
 ### Software
 
 - Litma is built with Next.js, React, Tiptap, Tailwind CSS, Electron, Flutter and Supabase, Lucide icons, and the open `logos` collection for platform marks (CC0). The full licence texts for code Litma includes are kept with Litma's source.
+- The phone app measures Litma's own ads with Meta's Facebook SDK, through Oddbit's `facebook_app_events` plugin (Apache 2.0).
 
 AI suggestions come from the provider you choose (Claude, ChatGPT or Gemini) under that provider's terms.
 

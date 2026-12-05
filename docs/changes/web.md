@@ -7,6 +7,9 @@ The website, and the shared code the desktop app bundles. Cross-app summary and 
 ## 2026-12-05: Mac App Store link
 - `STORE_LINKS.mac`; `StoreBadge store="mac"` (the iPhone's App Store badge); `/download/` hero and Mac card lead with it, `.dmg` under it; `DesktopDownload` Mac row opens the store. Strings `download.macStoreHint`, `dmgDirect`, `macStoreRowHint` (en + ml), `macReq` reworded. Help `10-apps.md`. Unverified: screenshot of `/download/` on a Mac at 390 px and desktop widths.
 
+## 2026-12-03: Meta Pixel (branch `meta-sdk`)
+- `src/lib/meta-pixel.ts` (`metaPageView` from `components/Analytics.tsx`, `metaEvent("CompleteRegistration")` in `app/signup/page.tsx`): only with `NEXT_PUBLIC_META_PIXEL_ID` (deploy.yml, variable `META_PIXEL_ID`), never desktop or local mode, only on `/`, `/download/`, `/signup/`, `/help/*`, off with the statistics switch; `autoConfig` off. CSP adds `connect.facebook.net` (script) and `www.facebook.com` (connect). Privacy Policy and help updated. Not tried with a real pixel id.
+
 ## 2026-12-02: Google Play link
 - `STORE_LINKS.android` = https://play.google.com/store/apps/details?id=in.getlitma.litma; `download.androidReq`, `download.mobileLive` reworded (en + ml); help `10-apps.md`; JSON-LD `operatingSystem` adds iOS and Android. Desktop hides download pages, so no Release needed for it.
 

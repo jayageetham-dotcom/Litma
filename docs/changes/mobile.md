@@ -3,6 +3,13 @@
 Reaches writers only through store builds. Cross-app summary and open items:
 `cross-platform.md`. Read before starting; add your changes (newest first) before finishing.
 
+## 2026-12-03: Meta SDK for app ads (branch `meta-sdk`)
+
+- `facebook_app_events: ^0.35.0` (Flutter 3.41+, Xcode 26.4+, SPM). `lib/data/meta_ads.dart` (`MetaAds.start` in `main.dart`, `setEnabled` from the Usage statistics switch in `settings_screen.dart`, `signedUp('password')` in `data/auth.dart`). Starts only with `--dart-define=FACEBOOK_APP_ID` and statistics on: `initializeSdk`, metadata off, Android advertising ID on, `activateApp`.
+- Android: manifest meta-data (AutoInit, AutoLogAppEvents, AutoLogMetaData, AdvertiserIDCollection all false; ids from `@string/facebook_*`), `build.gradle.kts` `resValue` from env `FACEBOOK_APP_ID` / `FACEBOOK_CLIENT_TOKEN` (`buildFeatures.resValues = true`). The SDK adds the AD_ID permission.
+- iOS: Info.plist `FacebookAppID`/`FacebookClientToken` from `$(…)`, same four switches off, Meta's two `SKAdNetworkItems`; `Flutter/Debug.xcconfig` and `Release.xcconfig` `#include? "Meta.xcconfig"` (written by `mobile-release.yml`, gitignored). No ATT prompt.
+- `mobile-release.yml`: Android and iOS builds get the ids from repo variables. Not built here (no Flutter); `pubspec.lock` refreshed on 5 Dec by a one-off Actions workflow (removed in the same commit).
+
 ## 2026-12-02: A swipe only shows the trash button (branch `swipe-reveal`)
 
 - Owner: swiping a work left moved it to the trash at once. Now a swipe only slides the row aside and shows a round trash button (Mail-style); tapping it asks "Move ‹title› to the trash?" (`desk.trashWork.*`, the web's strings) and then trashes with the Undo note as before. A short swipe springs back; tapping an open row, swiping it back or opening another row closes it; screen readers get "Move to trash" as a custom action.

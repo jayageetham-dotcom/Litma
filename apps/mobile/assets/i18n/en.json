@@ -199,7 +199,7 @@
     "languageHint": "The language of menus and buttons. Your writing is not affected.",
     "uiLanguage": "App language",
     "usage": "Usage statistics",
-    "usageHint": "Help improve Litma by sharing which pages and buttons you use, how long you write and what kind of device you use. Your writing, titles and names are never sent.",
+    "usageHint": "Help improve Litma by sharing which pages and buttons you use, how long you write and what kind of device you use. It also tells Meta when the app is installed, opened or used to sign up, so we can see which of our ads work. Your writing, titles and names are never sent.",
     "usageOn": "Share usage statistics",
     "deleteTitle": "Delete account",
     "deleteHint": "Deletes your account and everything in it for good: works, books, Story World, versions, saved words, AI keys, assistant tokens, goals and community posts. Back up first if you want to keep your writing.",

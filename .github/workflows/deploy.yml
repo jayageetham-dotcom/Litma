@@ -116,6 +116,8 @@ jobs:
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID || '' }}
           # Cloudflare Turnstile site key for the /captcha/ page (public; the secret goes in Supabase Auth)
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY || '' }}
+          # Meta Pixel for app ads (public id; empty leaves the pixel out). Website only, never the desktop build.
+          NEXT_PUBLIC_META_PIXEL_ID: ${{ vars.META_PIXEL_ID || '' }}
           NEXT_PUBLIC_BASE_PATH: ""
 
       # lftp instead of FTP-Deploy-Action: cPanel's FTPS server resets connections

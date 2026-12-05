@@ -45,7 +45,11 @@ function Desk() {
   const view: "works" | "books" | "journals" | "trash" = pv === "books" || pv === "trash" || pv === "journals" ? pv : "works";
   const setView = (v: typeof view) => router.replace(v === "works" ? "/desk/" : `/desk/?view=${v}`);
   const [books, setBooks] = useState<Book[] | null>(null);
-  const [docs, setDocs] = useState<LitmaDoc[] | null>(null);
+  // the list remembers which tab it was loaded for: right after a tab switch the old tab's list (and its
+  // search) must never show under the new tab, so the skeleton shows until the new list is in
+  const [loaded, setLoaded] = useState<{ view: typeof view; docs: LitmaDoc[] | null }>({ view, docs: null });
+  const docs = loaded.view === view ? loaded.docs : null;
+  const setDocs = (d: LitmaDoc[] | null) => setLoaded({ view, docs: d });
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<DocKind | "all">("all");
@@ -404,7 +408,8 @@ function Desk() {
         )}
         {view === "journals" && docs && docs.length > 0 && (
           <>
-            {jq.trim() && journalsShown.length === 0 && <p className="mt-10 text-muted">{t("journals.noMatch", { q: jq })}</p>}
+            {/* only once the search has settled (jq is a step behind q), so no stale "no match" flashes */}
+            {jq.trim() && jq === q && journalsShown.length === 0 && <p className="mt-10 text-muted">{t("journals.noMatch", { q: jq })}</p>}
             <JournalList docs={journalsShown} onTrash={trashJournal} />
           </>
         )}

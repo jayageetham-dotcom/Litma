@@ -211,6 +211,177 @@ function lev(a: string, b: string): number {
 /** Weights, tuned on the Dakshina and Aksharantar test sets (Nov 2026). */
 export const RANK_WEIGHTS = { skel: 2, lit: 0.6, freq: 0.2, maxSkel: 1.5, len: 0.6 };
 
+// ---------------------------------------------------------------- compound words
+
+// Malayalam letter → its exact Manglish (the strict scheme of manglish.ts), for spelling a known word back
+const OUT_CONS: Record<string, string> = {
+  "ക": "k", "ഖ": "kh", "ഗ": "g", "ഘ": "gh", "ച": "ch", "ഛ": "chh", "ജ": "j", "ഝ": "jh", "ഞ": "nj",
+  "ട": "T", "ഠ": "Th", "ഡ": "D", "ഢ": "Dh", "ണ": "N", "ത": "th", "ഥ": "thh", "ദ": "d", "ധ": "dh", "ന": "n",
+  "പ": "p", "ഫ": "ph", "ബ": "b", "ഭ": "bh", "മ": "m", "യ": "y", "ര": "r", "റ": "R", "ല": "l", "ള": "L",
+  "വ": "v", "ശ": "S", "ഷ": "sh", "സ": "s", "ഹ": "h", "ഴ": "zh",
+};
+const OUT_SIGN: Record<string, string> = {
+  "ാ": "aa", "ി": "i", "ീ": "ii", "ു": "u", "ൂ": "uu", "െ": "e", "േ": "E", "ൈ": "ai", "ൊ": "o", "ോ": "O", "ൗ": "au", "ൌ": "au",
+};
+const OUT_IND: Record<string, string> = {
+  "അ": "a", "ആ": "aa", "ഇ": "i", "ഈ": "ii", "ഉ": "u", "ഊ": "uu", "എ": "e", "ഏ": "E", "ഐ": "ai", "ഒ": "o", "ഓ": "O", "ഔ": "au",
+};
+const OUT_CHILLU: Record<string, string> = { "ൻ": "n", "ൺ": "N", "ൽ": "l", "ൾ": "L", "ർ": "r", "ം": "M" };
+
+/**
+ * A Malayalam word spelt back in exact Manglish (കാവിൽ → kaavil, നാൾ → naaL, അലഞ്ഞ → alanj~nja), so a
+ * known word can be joined to the rest of what was typed and read again. Null when the spelling
+ * wouldn't read back to the same word.
+ */
+export function spellOut(word: string): string | null {
+  const ch = [...word.replace(/[‌‍]/g, "")];
+  let out = "";
+  for (let i = 0; i < ch.length; i++) {
+    const c = ch[i];
+    if (OUT_CONS[c]) {
+      // ന്റ is typed nt; any other consonant + ് is the consonant and ~ (ങ has no letter of its own)
+      if (c === "ന" && ch[i + 1] === VIRAMA && ch[i + 2] === "റ") {
+        out += "nt";
+        i += 2;
+      } else out += OUT_CONS[c];
+      const nx = ch[i + 1];
+      if (nx === VIRAMA) {
+        out += "~";
+        i++;
+      } else if (nx && OUT_SIGN[nx]) {
+        out += OUT_SIGN[nx];
+        i++;
+      } else out += "a";
+    } else if (c === "ങ" && ch[i + 1] === VIRAMA && (ch[i + 2] === "ങ" || ch[i + 2] === "ക")) {
+      out += ch[i + 2] === "ങ" ? "ng" : "nk";
+      i += 2;
+      const nx = ch[i + 1];
+      if (nx === VIRAMA) {
+        out += "~";
+        i++;
+      } else if (nx && OUT_SIGN[nx]) {
+        out += OUT_SIGN[nx];
+        i++;
+      } else out += "a";
+    } else if (OUT_IND[c]) out += OUT_IND[c];
+    else if (OUT_CHILLU[c]) out += OUT_CHILLU[c] + (i < ch.length - 1 ? "_" : "");
+    else return null;
+  }
+  return manglishWord(out, { natural: false }) === ch.join("") ? out : null;
+}
+
+/**
+ * Endings writers join to a word without a space (kaavil|ekku → കാവിലേക്ക്, thira|kal|ilekku): typed →
+ * Malayalam. Used only after a known word, never on their own.
+ */
+const ENDINGS: Record<string, string> = {
+  ekku: "ഏക്ക്", ekk: "ഏക്ക്", ilekku: "ഇലേക്ക്", ude: "ഉടെ", ile: "ഇലെ", ilum: "ഇലും", il: "ഇൽ",
+  um: "ഉം", ode: "ഓട്", odu: "ഓട്", odum: "ഓടും", kal: "കൾ", kalude: "കളുടെ", kalil: "കളിൽ", kale: "കളെ",
+  ennu: "എന്ന്", enna: "എന്ന", ennum: "എന്നും", aanu: "ആണ്", aayi: "ആയി", ppol: "പ്പോൾ", ppozhum: "പ്പോഴും",
+  oppam: "ഒപ്പം", kku: "ക്ക്", kkum: "ക്കും", ne: "നെ", ye: "യെ", yil: "യിൽ", yude: "യുടെ", yum: "യും",
+  yaanu: "യാണ്", vum: "വും", ilninnu: "ഇൽനിന്ന്",
+};
+let endingOut: Map<string, string> | null = null;
+function endings(): Map<string, string> {
+  if (!endingOut) {
+    endingOut = new Map();
+    for (const [k, v] of Object.entries(ENDINGS)) {
+      const o = spellOut(v);
+      if (o) endingOut.set(k, o);
+    }
+  }
+  return endingOut;
+}
+
+/** The endings in Malayalam (for telling whether a word is listed words joined). */
+const ENDING_SET = new Set(Object.values(ENDINGS));
+
+/**
+ * Compound reading weights: a piece must sound within half a vowel slip of a word among the most used
+ * (`top`); each piece costs `perPiece`, so one known word beats two pieces that sound the same.
+ */
+export const COMPOUND = { maxD: 0.5, top: 80000, minLength: 7, minPiece: 3, perPiece: 2, ending: -1.5, behind: 1.5 };
+
+const SIGN_IND: Record<string, string> = {
+  "ാ": "ആ", "ി": "ഇ", "ീ": "ഈ", "ു": "ഉ", "ൂ": "ഊ", "െ": "എ", "േ": "ഏ", "ൈ": "ഐ", "ൊ": "ഒ", "ോ": "ഓ", "ൗ": "ഔ",
+};
+const TO_CHILLU: Record<string, string> = { "ന": "ൻ", "ണ": "ൺ", "ല": "ൽ", "ള": "ൾ", "ര": "ർ", "മ": "ം" };
+
+/**
+ * The ways a Malayalam word may be two words joined at letter `k`, with the join undone: കാവില|മ്മ →
+ * കാവിൽ + അമ്മ, അത|ും → അത് + ഉം, പറഞ്ഞതു|പോലെ → പറഞ്ഞത് + പോലെ, പുലരി|ക്കാലത്ത് → പുലരി + കാലത്ത്.
+ */
+function splitsAt(ch: string[], k: number): [string, string][] {
+  const L = ch.slice(0, k), R = ch.slice(k);
+  const l = L.join(""), r = R.join("");
+  const last = L[L.length - 1], first = R[0];
+  const out: [string, string][] = [];
+  const consFirst = !!CONS[first];
+  if (SIGN_IND[first] && CONS[last]) {
+    // the vowel of the second word sits on the last letter of the first: ൽ + ഏ → ലേ, ് + ഉ → ു
+    const rest = SIGN_IND[first] + R.slice(1).join("");
+    if (TO_CHILLU[last]) out.push([L.slice(0, -1).join("") + TO_CHILLU[last], rest]);
+    out.push([l + VIRAMA, rest]);
+  }
+  if (consFirst || IND[first]) {
+    out.push([l, r]);
+    // a word ending in a chillu before അ: കാവിൽ + അമ്മ → കാവിലമ്മ
+    if (consFirst && CONS[last] && TO_CHILLU[last]) out.push([L.slice(0, -1).join("") + TO_CHILLU[last], "അ" + r]);
+    // a half-u written as ു before the next word: പറഞ്ഞതു|പോലെ
+    if (consFirst && last === "ു") out.push([L.slice(0, -1).join("") + VIRAMA, r]);
+    // a doubled first letter: പുലരി|ക്കാലത്ത്
+    if (consFirst && R[1] === VIRAMA && R[2] === first) out.push([l, R.slice(2).join("")]);
+  }
+  return out;
+}
+
+/** Where a piece of a compound sits in the typed word, and the known word (or ending) it stands for. */
+interface Piece {
+  typed: string;
+  out: string;
+  score: number;
+}
+
+/**
+ * Whether a typed word may be cut before letter `j`: next to a vowel, or after a letter that ends a
+ * word as a chillu (kadal|kkara, kannuneer|thulli), never inside a letter group (nj, ng, nt, th…).
+ */
+function canSplit(w: string, j: number): boolean {
+  const a = w[j - 1], b = w[j];
+  if (/[aeiou]/.test(a) || /[aeiou]/.test(b)) return !(/[aeiou]/.test(a) && /[aeiou]/.test(b));
+  if (b === "h" || b === "y" && a !== "l" && a !== "r") return false;
+  if (a === "n") return !/[gjtdkc]/.test(b);
+  return /[lrm]/.test(a);
+}
+
+/** Join the pieces' exact spellings as Malayalam joins words (ൽ + അ → ല, ് + ഉ → ു, a doubled first letter). */
+function joinPieces(pieces: Piece[]): string {
+  let acc = "";
+  for (let k = 0; k < pieces.length; k++) {
+    const p = pieces[k];
+    let out = p.out;
+    // a doubled first letter typed at the join (pulari|kkaalam, ponnona|ppulari) stays doubled
+    const g = /^(cch|tth|([bcdfghjklmnprstvwyz])\2)/.exec(p.typed);
+    if (k > 0 && g && !/^(.{1,3})~\1/.test(out)) {
+      const first = /^(chh|thh|ch|th|sh|zh|kh|gh|jh|ph|bh|dh|nj|[A-Za-z])/.exec(out)?.[0];
+      if (first && !/^[aeiouAEIOU]/.test(first)) out = first + "~" + out;
+    }
+    if (acc) {
+      const vowelNext = /^[aeiouAEIOU]/.test(out);
+      if (acc.endsWith("~")) {
+        // the half-u: dropped before a vowel (അത് + ഉം), a full u when the writer typed one (പറഞ്ഞതു|പോലെ)
+        if (vowelNext) acc = acc.slice(0, -1);
+        else if (/u$/.test(pieces[k - 1].typed)) acc = acc.slice(0, -1) + "u";
+      } else if (/[nNlLrM]$/.test(acc) && vowelNext) {
+        // a chillu before a vowel is its letter again (കാവിൽ + അമ്മ → കാവിലമ്മ; ം → മ)
+        if (acc.endsWith("M")) acc = acc.slice(0, -1) + "m";
+      } else if (/[nNlLr]$/.test(acc) && !vowelNext) acc += "_";
+    }
+    acc += out;
+  }
+  return manglishWord(acc, { natural: false });
+}
+
 // ---------------------------------------------------------------- ranker
 
 interface Entry {
@@ -227,6 +398,10 @@ export interface ManglishRanker {
   lookup(word: string, max?: number): { word: string; score: number }[];
   /** The offline suggestion list: known words first, then the letter readings (never dropped). */
   suggest(word: string, max?: number): string[];
+  /** A long word typed as known words run together, read as one Malayalam word (palanaalalanja → പലനാളലഞ്ഞ), or null. */
+  compound(word: string): string | null;
+  /** Whether a Malayalam word is listed, or is two or three listed words joined (കാവിലമ്മ). */
+  isKnown(word: string): boolean;
   /**
    * Known words that sound like a Malayalam word (കര്യം → കാര്യം): spelling suggestions for a word
    * the dictionary doesn't know. Close words only; most used first among equals.
@@ -290,13 +465,19 @@ function makeRanker(idx: Map<string, Entry[]>, size: () => number, ranks: Map<st
   let own = new Map<string, Entry[]>();
   const buckets = (o: string) => [...(own.get(o) ?? []), ...(idx.get(o) ?? [])];
   function lookup(typed: string, max = 8) {
+    return scored(typed)
+      .slice(0, max)
+      .map(({ word, score }) => ({ word, score }));
+  }
+  /** Known words that fit a Manglish word, best first, with their scores and sound distance. */
+  function scored(typed: string): { word: string; score: number; d: number }[] {
     const word = foldCaps(typed);
     const keys = latinKeys(word);
     const literal = manglishWord(word);
     // a typed final u may be ് or ു (enthaanu → എന്താണ്): usage decides, as with Google
     const literalHalf = literal.replace(/ു$/, "്");
     const lens = latinLengths(word);
-    const seen = new Map<string, number>();
+    const seen = new Map<string, { score: number; d: number }>();
     for (const o of new Set(keys.map(outline))) {
       for (const e of buckets(o)) {
         if (seen.has(e.w)) continue;
@@ -304,10 +485,97 @@ function makeRanker(idx: Map<string, Entry[]>, size: () => number, ranks: Map<st
         let d = Infinity;
         for (const k of keys) d = Math.min(d, skelDist(k, e.s) + (VOW.has(k[0]) === VOW.has(es[0]) ? 0 : 1));
         if (d > W.maxSkel) continue;
-        seen.set(e.w, -W.skel * d - W.lit * Math.min(lev(literal, e.w), lev(literalHalf, e.w)) + W.freq * e.f - W.len * lev(lens, scriptLengths(e.w)));
+        seen.set(e.w, { d, score: -W.skel * d - W.lit * Math.min(lev(literal, e.w), lev(literalHalf, e.w)) + W.freq * e.f - W.len * lev(lens, scriptLengths(e.w)) });
       }
     }
-    return [...seen].map(([w, score]) => ({ word: w, score })).sort((a, b) => b.score - a.score).slice(0, max);
+    return [...seen].map(([w, x]) => ({ word: w, score: x.score, d: x.d })).sort((a, b) => b.score - a.score);
+  }
+
+  // ---- compound words: a long word typed as two or three known words (and endings) run together
+  const pieceCache = new Map<string, Piece | null>();
+  /** The known word a piece of a compound stands for: a close sound match among the common words. */
+  function piece(typed: string): Piece | null {
+    const hit = pieceCache.get(typed);
+    if (hit !== undefined) return hit;
+    let found: Piece | null = null;
+    // short pieces must sound exactly like their word (pon|nona is not പൊൻ|നിന)
+    const maxD = typed.length <= 4 ? 0 : COMPOUND.maxD;
+    for (const c of scored(typed).slice(0, 3)) {
+      if (c.d > maxD) break;
+      const r = ranks.get(c.word);
+      if (r === undefined || r >= COMPOUND.top || [...c.word].length < 2) continue;
+      // spelt nearly as typed: a ല/ള, ന/ണ or a vowel length, not a different word (ting is not തിന്ന്)
+      if (lev(manglishWord(typed), c.word) > Math.max(1, Math.floor([...c.word].length / 4))) continue;
+      const out = spellOut(c.word);
+      if (out) {
+        found = { typed, out, score: c.score };
+        break;
+      }
+    }
+    if (pieceCache.size > 4000) pieceCache.clear();
+    pieceCache.set(typed, found);
+    return found;
+  }
+  /**
+   * The reading of a long word nobody listed as known words run together, with Malayalam's joins
+   * (palanaalalanja → പല|നാൾ|അലഞ്ഞ → പലനാളലഞ്ഞ, kaavilekku → കാവിൽ|ഏക്ക് → കാവിലേക്ക്), or null.
+   */
+  function compound(typed: string): string | null {
+    return compoundScored(typed)?.word ?? null;
+  }
+  function compoundScored(typed: string): { word: string; score: number } | null {
+    const w = foldCaps(typed);
+    if (!/^[a-z]+$/.test(w) || w.length < COMPOUND.minLength || w.length > 40) return null;
+    const n = w.length;
+    // best[i]: the best way to read the first i letters as pieces (at most three)
+    const best: ({ score: number; pieces: Piece[] } | null)[] = Array(n + 1).fill(null);
+    best[0] = { score: 0, pieces: [] };
+    const ends = endings();
+    for (let i = COMPOUND.minPiece; i <= n; i++) {
+      for (let j = 0; j <= i - 2; j++) {
+        if (j > 0 && !canSplit(w, j)) continue;
+        const prev = best[j];
+        if (!prev || prev.pieces.length >= 3) continue;
+        const t = w.slice(j, i);
+        let p: Piece | null = null;
+        const e = j > 0 ? ends.get(t) : undefined;
+        if (e) p = { typed: t, out: e, score: COMPOUND.ending };
+        else if (t.length >= COMPOUND.minPiece) p = piece(t);
+        if (!p) continue;
+        const score = prev.score + p.score - COMPOUND.perPiece;
+        if (!best[i] || score > best[i]!.score) best[i] = { score, pieces: [...prev.pieces, p] };
+      }
+    }
+    const b = best[n];
+    if (!b || b.pieces.length < 2) return null;
+    const ml = joinPieces(b.pieces);
+    if (/[A-Za-z~_]/.test(ml)) return null;
+    // the whole must still sound like what was typed (no piece may swallow letters)
+    const sk = scriptKey(ml);
+    let d = Infinity;
+    for (const k of latinKeys(w)) d = Math.min(d, skelDist(k, sk));
+    return d === 0 ? { word: ml, score: b.score } : null;
+  }
+  /** Whether a Malayalam word is listed, or is two or three listed words joined (കാവിൽ + അമ്മ → കാവിലമ്മ). */
+  function isKnown(word: string): boolean {
+    const w = word.replace(/[‌‍]/g, "");
+    return ranks.has(w) || joins(w, 3);
+  }
+  function listed(w: string) {
+    const r = ranks.get(w);
+    return r !== undefined && r < COMPOUND.top && [...w].length >= 2;
+  }
+  /** `w` split into at most `left` listed words, undoing Malayalam's joins at each split. */
+  function joins(w: string, left: number): boolean {
+    if (left < 2) return false;
+    const ch = [...w];
+    for (let k = 2; k <= ch.length - 2; k++) {
+      for (const [a, b] of splitsAt(ch, k)) {
+        if (!listed(a)) continue;
+        if (listed(b) || ENDING_SET.has(b) || joins(b, left - 1)) return true;
+      }
+    }
+    return false;
   }
   function suggest(typed: string, max = 6) {
     // capitals that don't mean a letter (Kerala, TV, YouTube) are read as small letters
@@ -326,7 +594,18 @@ function makeRanker(idx: Map<string, Entry[]>, size: () => number, ranks: Map<st
     // capitals, ~ or _ mean the writer is spelling exactly: their reading leads
     const exact = exactReading(word);
     if (exact) add(exact);
-    for (const s of lookup(word, max)) add(s.word);
+    const found = scored(word);
+    // a long word no listed word fits closely: known words run together lead (പലനാളലഞ്ഞ); with a close
+    // listed word, the compound reading comes right after it
+    const c = exact ? null : compoundScored(word);
+    // …unless the plain reading is itself a listed word (karanjju → കരഞ്ഞു)
+    const lead = c && !ranks.has(manglishWord(word)) && (!found.length || found[0].d > COMPOUND.maxD);
+    if (lead) add(c.word);
+    for (const s of found.slice(0, max)) {
+      add(s.word);
+      // close behind the best known word: offered second
+      if (c && !lead && c.score > found[0].score - COMPOUND.behind) add(c.word);
+    }
     for (const c of manglishCandidates(word, max)) add(c);
     // the plain reading always stays within the first six
     const lit = manglishWord(word);
@@ -384,6 +663,8 @@ function makeRanker(idx: Map<string, Entry[]>, size: () => number, ranks: Map<st
     rankFixes,
     closeWords,
     lookup,
+    compound,
+    isKnown,
     suggest,
     similar,
     rankOf: (word: string) => ranks.get(word) ?? -1,
@@ -494,7 +775,11 @@ export function mergeOnline(word: string, google: string[], offline: string[] = 
     const plain = first.replace(/[‌‍]/g, "");
     const fixed = withTypedLengths(word, first);
     if (fixed && !known(plain)) {
-      const own = manglishWord(foldCaps(word));
+      // the writer's reading: the offline list's best when it spells the same sounds with the typed
+      // lengths (a compound of known words: പലനാളലഞ്ഞ), else the letter reading
+      const letters = manglishWord(foldCaps(word));
+      const best = offline[0];
+      const own = best && known(best) && scriptKey(best) === scriptKey(letters) && scriptLengths(best) === scriptLengths(letters) ? best : letters;
       head.push(own);
       const key = scriptKey(own), lens = scriptLengths(own);
       for (const s of g) {

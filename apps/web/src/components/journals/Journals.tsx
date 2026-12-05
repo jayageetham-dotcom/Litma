@@ -27,13 +27,26 @@ export function CalendarBlock({ date, dashed = false }: { date: Date | string; d
   );
 }
 
+/**
+ * When a journal was last edited, for its card: "just now", "30 min ago", "3 h ago" today, else the day
+ * (5 ഡിസം). Null when it hasn't changed since it was started.
+ */
+export function editedWhen(created: string, updated: string, t: ReturnType<typeof useT>, now = new Date()): string | null {
+  const at = new Date(updated).getTime();
+  if (at - new Date(created).getTime() < 60_000) return null;
+  const s = (now.getTime() - at) / 1000;
+  if (!sameDay(updated, now)) return shortDate(updated, now);
+  if (s < 60) return t("common.justNow");
+  if (s < 3600) return t("common.minAgo", { n: Math.floor(s / 60) });
+  return t("common.hoursAgo", { n: Math.floor(s / 3600) });
+}
+
 /** One journal on the desk. Untitled journals show their first line of writing as the title. */
 export function JournalCard({ doc, onTrash }: { doc: LitmaDoc; onTrash?: () => void }) {
   const t = useT();
   const { heading, body } = journalPreview(doc.title, doc.created_at, doc.lines ?? (doc.excerpt ? [doc.excerpt] : []));
-  const edited = !sameDay(doc.created_at, doc.updated_at);
+  const when = editedWhen(doc.created_at, doc.updated_at, t);
   const words = t("common.words", { count: doc.word_count });
-  const editedLine = edited ? <span className="ml-auto shrink-0">{t("journals.edited", { date: shortDate(doc.updated_at) })}</span> : null;
   return (
     <li className="group">
       <Link
@@ -56,14 +69,17 @@ export function JournalCard({ doc, onTrash }: { doc: LitmaDoc; onTrash?: () => v
             {body}
           </p>
         )}
-        {/* phones: words bottom left; edited date bottom right on every size */}
-        <div className="mt-auto flex items-center gap-2 pt-3 text-xs text-muted">
-          <span className="sm:hidden">{words}</span>
-          {editedLine}
+        {/* words at the left, when it was last edited at the right end, on every size */}
+        <div className="mt-auto flex items-center justify-between gap-4 pt-3 text-xs text-muted">
+          <span className="shrink-0">{words}</span>
+          {when && (
+            <span className="min-w-0 truncate text-right" title={t("journals.edited", { date: when })}>
+              {t("journals.edited", { date: when })}
+            </span>
+          )}
         </div>
       </Link>
-      <div className="mt-1.5 flex min-h-7 items-center justify-between px-1 text-xs text-muted">
-        <span className="max-sm:invisible">{words}</span>
+      <div className="mt-1.5 flex min-h-7 items-center justify-end px-1 text-xs text-muted">
         {onTrash && (
           <button
             className="rounded p-1.5 transition-opacity max-sm:-my-2 max-sm:grid max-sm:size-11 max-sm:place-items-center hover:bg-subtle hover:text-danger focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0"

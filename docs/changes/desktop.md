@@ -40,6 +40,9 @@ Actions → **Release** builds new installers. Cross-app summary and open items:
   from an open editor, was aborted; in-app clicks work. Use clicks in tests.
 
 
+## 2026-12-05: Compound Manglish words, Journals loading, card edited time
+- Web code only (see cross-platform); reaches the desktop app with the next Release.
+
 ## 2026-11-30: Mac App Store review fixes
 
 - `src/downloads.ts` (new), registered in `main.ts` before `app.whenReady`: `session-created` → `will-download` → `item.setSaveDialogOptions({ defaultPath: <file name only> })`, so every export asks where to save and never presets ~/Downloads (App Review 2.4.5(i)).

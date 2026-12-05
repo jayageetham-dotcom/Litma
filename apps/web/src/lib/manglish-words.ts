@@ -107,10 +107,13 @@ export async function similarWords(word: string, max = 6): Promise<string[]> {
   }
 }
 
-/** Whether a word is in the word list, once it has loaded (undefined until then: Google's order is kept). */
+/**
+ * Whether a word is in the word list or is listed words joined (കാവിലമ്മ), once the list has loaded
+ * (undefined until then: Google's order is kept).
+ */
 export function knownWord(): ((w: string) => boolean) | undefined {
   const r = ranker;
-  return r ? (w) => r.rankOf(w.replace(/[\u200c\u200d]/g, "")) >= 0 : undefined;
+  return r ? (w) => r.isKnown(w) : undefined;
 }
 
 /** The word list for the spelling check (fix ranking, typo catching), or null until it has loaded. */

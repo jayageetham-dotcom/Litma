@@ -149,6 +149,16 @@ try {
   const names = ["ഹന്ന ജോസഫ്", "കുഞ്ഞാറ്റ", "തെക്കുംകൂർ"];
   ranker.setOwnWords(r.ownWordsFrom(names));
   out.__own__ = { names, words: r.ownWordsFrom(names), suggest: Object.fromEntries(["kunjaatta", "hanna", "josaf", "thekkumkoor", "enthaanu"].map((w) => [w, ranker.suggest(w, 8)])), similar: ranker.similar("ഹന", 6) };
+  // compound words: known words run together, read as one (compound), told apart from unknown words
+  // (isKnown), and words spelt back in exact Manglish (spellOut)
+  const compoundIn = ["palanaalalanja", "kaavilekku", "kaavilamma", "thirakalilekku", "vaayichukondirunnu", "karanjju", "aiditing", "kannuneerkal"];
+  const knownIn = ["കാവിലമ്മ", "പലനാളലഞ്ഞ", "തിരകളിലേക്ക്", "പലനാലാളഞ്ഞ", "കാവിലേക്ക്", "വായിച്ചുകൊണ്ടിരുന്നു", "അമ്മ"];
+  const spellIn = ["കാവിൽ", "നാൾ", "അലഞ്ഞ", "പറഞ്ഞത്", "എന്റെ", "ങ്ങൾ", "കണ്ണുനീർ", "സങ്കടം", "ഓർമ്മ", "ൿ"];
+  out.__compound__ = {
+    compound: Object.fromEntries(compoundIn.map((w) => [w, ranker.compound(w)])),
+    isKnown: Object.fromEntries(knownIn.map((w) => [w, ranker.isKnown(w)])),
+    spellOut: Object.fromEntries(spellIn.map((w) => [w, r.spellOut(w)])),
+  };
   // online lists: Google's spellings merged with Litma's (mergeOnline), with a fixed set of known words
   const known = ["പറഞ്ഞത്", "കാഴ്ചയിൽ", "ചായ", "മഞ്ഞൾ", "കഞ്ഞി", "കാലം", "അറിഞ്ഞു"];
   const merge = [
@@ -164,6 +174,7 @@ try {
     ["arinju", ["അറിഞ്ഞു"]],
     ["kalamaanu", ["കാലമാണ്", "കലമാണ്"]],
     ["vazhiyil", ["വാഴിയിൽ", "വഴിയിൽ"]],
+    ["kavilamma", ["കാവിലമ്മ", "കവിലമ്മ"]],
   ];
   out.__merge__ = {
     known,

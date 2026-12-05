@@ -129,7 +129,7 @@ A new journal you leave without writing anything is removed, like any other empt
 
 - The small calendar on each card shows the day you started the journal.
 - A journal still named after its date shows its first line of writing as the title, in bold.
-- **Edited** and a date appear at the bottom when you last changed it on another day.
+- At the bottom, the words on the left and, at the right end, when you last changed it: **Edited 30 min ago** today, or **Edited** and the date on another day.
 - **Search journals** (when you have more than three) finds words in titles and text, in Malayalam or Manglish.
 
 > **Phone:** Tap **New journal** at the bottom right. Slide the tabs sideways if Journals is out of view.

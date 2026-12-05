@@ -34,7 +34,7 @@ If you go back and type a word between other words, it turns into Malayalam when
 
 > **Your spelling first:** Online, Google's best guess usually comes first. When it adds a long vowel you didn't type to a word Litma doesn't know (`palanaalalanja` → പലനാലാളഞ്ഞ), your own spelling comes first instead, then the closest ones like പലനാലളഞ്ഞ, then Google's.
 
-> **Offline:** Without a connection Litma still turns Manglish into Malayalam and offers the real words that fit what you typed, most used first (`enthaanu` → എന്താണ്, `vellam` → വെള്ളം). A word Litma doesn't know, like a name or a word you made up, keeps its plain spelling first, so you are never pushed to change it. The word list loads the first time you type Manglish and stays on your device.
+> **Offline:** Without a connection Litma still turns Manglish into Malayalam and offers the real words that fit what you typed, most used first (`enthaanu` → എന്താണ്, `vellam` → വെള്ളം). Long words made of several words run together are read as those words joined, the way Malayalam joins them (`palanaalalanja` → പലനാളലഞ്ഞ, `kaavilekku` → കാവിലേക്ക്). A word Litma doesn't know, like a name or a word you made up, keeps its plain spelling first, so you are never pushed to change it. The word list loads the first time you type Manglish and stays on your device.
 
 > **Your own words:** Names you give characters and places in [Story World](#story-world) come first when you type them (`kunjaatta` → കുഞ്ഞാറ്റ once a character has that name), and the spelling check never marks them. When you pick a spelling other than the first, Litma remembers it on this device and offers it first the next time you type that word, online or offline.
 

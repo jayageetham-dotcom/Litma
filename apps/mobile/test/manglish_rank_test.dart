@@ -117,6 +117,19 @@ void main() {
     }
   });
 
+  test("compound words (known words run together) match the web", () {
+    final c = (vectors['__compound__'] as Map).cast<String, dynamic>();
+    for (final e in (c['compound'] as Map).cast<String, dynamic>().entries) {
+      expect(ranker.compound(e.key), e.value, reason: 'compound ${e.key}');
+    }
+    for (final e in (c['isKnown'] as Map).cast<String, dynamic>().entries) {
+      expect(ranker.isKnown(e.key), e.value, reason: 'isKnown ${e.key}');
+    }
+    for (final e in (c['spellOut'] as Map).cast<String, dynamic>().entries) {
+      expect(spellOut(e.key), e.value, reason: 'spellOut ${e.key}');
+    }
+  });
+
   test("Google's first leads unless it adds a long vowel the writer didn't type and isn't a known word", () {
     bool known(String w) => const {'കാഴ്ചയിൽ', 'പറഞ്ഞത്'}.contains(w);
     final p = mergeOnline('palanaalalanja', ['പലനാലാളഞ്ഞ', 'പാലനാലാളഞ്ഞ'], known: known);
